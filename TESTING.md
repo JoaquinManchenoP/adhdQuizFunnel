@@ -29,7 +29,7 @@ swap in placeholders so you can test safely and repeatedly:
    panel shows up at the bottom. Click `question` to skip straight past
    the gender/age/diagnosis screens (they're optional fields — not needed
    to test scoring).
-3. Answer all 22 questions normally (click through the breather screens
+3. Answer all 34 questions normally (click through the breather screens
    when they appear — they auto-advance after a few seconds).
 4. After the "calculating" screen, you'll land on the results/email-capture
    screen. Enter any test email (doesn't need to be real — nothing is
@@ -85,7 +85,7 @@ moving to Phase 2.
    - `./node_modules/.bin/netlify blobs:list quiz-results` — lists every
      saved submission's key.
    - `./node_modules/.bin/netlify blobs:get quiz-results <key> --json` —
-     prints that one record; confirm `answers` is the full 22-item raw
+     prints that one record; confirm `answers` is the full 34-item raw
      array and `report` matches what beehiiv/UI showed.
    Note: this only sees records written by a **deployed** site (or a
    `netlify dev` session run after linking) — purely local, unlinked

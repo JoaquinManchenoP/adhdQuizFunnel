@@ -54,7 +54,7 @@ function unavailableLinkHtml() {
 // later means adding a data file + one entry in that map above (an
 // unavoidable minimum in a plain ES-module app with no bundler/dynamic
 // file discovery); nothing in this routing logic changes.
-function renderFromValues({ overallPct, pcts, shared }) {
+function renderFromValues({ overallPct, pcts, traitScores, shared }) {
   const level = levelFor(overallPct);
   const inattentiveScore = computeInattentiveScore(pcts);
   const hyperactiveScore = computeHyperactiveScore(pcts);
@@ -66,7 +66,7 @@ function renderFromValues({ overallPct, pcts, shared }) {
   if (data) {
     return renderTypeResultsPage({
       typeKey: type, typeLabel: TYPE_LABELS[type], data,
-      overallPct, level, inattentiveScore, hyperactiveScore, pcts,
+      overallPct, level, inattentiveScore, hyperactiveScore, pcts, traitScores,
     }, { shared: !!shared });
   }
 
@@ -81,7 +81,7 @@ export function renderResults(state) {
   if (linkedId) {
     const snapshot = loadResultSnapshot(linkedId);
     if (!snapshot) return unavailableLinkHtml();
-    const html = renderFromValues({ overallPct: snapshot.overallPct, pcts: snapshot.pcts, shared: isSharedModeUrl() });
+    const html = renderFromValues({ overallPct: snapshot.overallPct, pcts: snapshot.pcts, traitScores: snapshot.traitScores, shared: isSharedModeUrl() });
     // Snapshot was for a type without an in-depth template yet (legacy
     // path) — a saved/shared link for those isn't reachable from a
     // snapshot alone (legacy render needs live quiz `state`, which a
@@ -92,7 +92,7 @@ export function renderResults(state) {
 
   // Normal flow: compute live, from the current session's report.
   const report = state.buildResultsReport();
-  const html = renderFromValues({ overallPct: report.totalPct, pcts: report.pattern.pcts, shared: false });
+  const html = renderFromValues({ overallPct: report.totalPct, pcts: report.pattern.pcts, traitScores: report.traits, shared: false });
   return html || renderLegacyResults(state);
 }
 

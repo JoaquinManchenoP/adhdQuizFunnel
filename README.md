@@ -1,6 +1,6 @@
 # ADHD Quiz — Setup Guide
 
-A lead-gen quiz funnel: a 22-question ADHD self-check, an instant teaser
+A lead-gen quiz funnel: a 34-question quiz (22-question ADHD self-check + 12 character-trait questions), an instant teaser
 score, an email-gated full results breakdown, a SparkLoop recommendations
 step, and a beehiiv newsletter subscription — all served as a static site
 plus one Netlify Function.

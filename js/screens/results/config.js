@@ -56,13 +56,19 @@ export function computeResultType(overallPct, inattentiveScore, hyperactiveScore
 }
 
 /* ---------------- Pricing ---------------- */
+// Every individual unlock is a flat €9 per explicit user request ("it
+// should be 9 regardless, always 9") — personal_profile was the one
+// outlier at €24 before this; complete_separately recomputed to match
+// (all_guides_separately 27 + personal_profile 9 + assessment_prep 9 =
+// 45, down from the old 60) so the "Complete" bundle's own "you'd pay
+// X separately" comparison stays internally consistent.
 export const PRICES = {
   type_guide: 9,
   all_guides: 19,
   all_guides_separately: 27,
   complete: 34,
-  complete_separately: 60,
-  personal_profile: 24,
+  complete_separately: 45,
+  personal_profile: 9,
   assessment_prep: 9,
 };
 
@@ -92,3 +98,9 @@ export const DISCLAIMER = "This is not an ADHD diagnosis. For a diagnosis, consu
 // extension) — never gray/ink as a fill.
 export const BAR_COLORS = ['var(--accent)', 'var(--dataviz-coral)', 'var(--dataviz-teal)', 'var(--dataviz-periwinkle)'];
 export const BAR_HIGHLIGHT = 'var(--accent-alt-deep)';
+// Same palette's own existing pale-tint partner for each BAR_COLORS
+// entry (index-for-index) — used for the segmented-bar redesign's badge
+// chip background. Not new colors: these are index.html's existing
+// --chip-* tokens, already paired with these exact --accent/--dataviz-*
+// hues elsewhere in the app.
+export const BAR_CHIP_COLORS = ['var(--chip-yellow)', 'var(--chip-coral)', 'var(--chip-teal)', 'var(--chip-blue)'];

@@ -26,11 +26,20 @@ const STYLE_ID = 'rp-results-styles';
 
 const CSS = `
 .rp-root {
+  --rp-text: #3C3C3C; /* reading text: a touch softer than --ink so long paragraphs don't look dense */
   position: fixed; inset: 0;
   background: var(--white);
   z-index: 20;
-  overflow-y: auto;
-  font-family: 'Nunito', sans-serif;
+  overflow-y: auto; overflow-x: hidden; /* x: the wave section's full-window background is 100vw, wider than the space beside the scrollbar */
+  /* Base/content font — per explicit user request, matched to the
+     16personalities reference page's own body-copy font+size (Inter,
+     16px), NOT applied to titles/sub-headings, which all explicitly
+     declare 'Fredoka' on their own rule below and so don't inherit this.
+     Was 'Nunito' — Inter isn't in index.html's Google Fonts <link> (that
+     file is never edited by this task), so styles.js's own font
+     injection (see injectResultsFonts below) loads it at runtime
+     instead, same pattern as injectResultsStyles' own <style> tag. */
+  font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif;
   color: var(--ink);
 }
 /* 20px side padding here is exactly what each .rp-band's -20px margin
@@ -55,14 +64,18 @@ const CSS = `
 .rp-eyebrow {
   font-weight: 700; font-size: 15px; color: var(--ink-soft); margin: 0;
 }
-.rp-hook { font-weight: 700; font-size: 17px; line-height: 1.55; color: var(--ink); margin: 0 0 10px; }
-.rp-body p { font-weight: 500; font-size: 16px; line-height: 1.7; color: var(--ink-soft); margin: 0 0 12px; }
-.rp-ul { margin: 6px 0 10px; padding-left: 20px; }
-.rp-ul li { font-weight: 500; font-size: 16px; line-height: 1.6; color: var(--ink-soft); margin-bottom: 8px; }
+.rp-hook { font-weight: 700; font-size: 18px; line-height: 1.45; color: var(--ink); margin: 0 0 var(--space-flow); }
+/* 18px / 1.45 (26px lines). Weight 400 matters: 500 reads as cramped.
+   All reading text on the page uses it. Spacing: index.html's
+   --space-flow between paragraphs and between a paragraph and any chart,
+   image or card; --space-label from a label/sub-heading to its content. */
+.rp-body p { font-weight: 400; font-size: 18px; line-height: 1.45; color: var(--rp-text); margin: 0 0 var(--space-flow); }
+.rp-ul { margin: 0 0 var(--space-flow); padding-left: 20px; }
+.rp-ul li { font-weight: 400; font-size: 18px; line-height: 1.45; color: var(--rp-text); margin-bottom: 8px; }
 .rp-ul li::marker { color: var(--accent-alt-deep); }
 /* Real sub-heading weight (Strengths/Weaknesses etc.) — not a muted
    uppercase micro-label, per the reference's own plain bold h3s. */
-.rp-sub-h3 { font-family: 'Fredoka', sans-serif; font-weight: 600; font-size: 20px; color: var(--ink); margin: 24px 0 14px; }
+.rp-sub-h3 { font-family: 'Fredoka', sans-serif; font-weight: 600; font-size: 22px; color: var(--ink); margin: var(--space-flow) 0 var(--space-label); }
 
 /* Illustration slot — large, central, borderless (a soft panel rather
    than a dashed "debug" box) so the page still reads as production
@@ -72,7 +85,7 @@ const CSS = `
   height: 260px; display: flex; align-items: center; justify-content: center;
   border-radius: 20px; background: var(--card);
   color: var(--ink-faint); font-weight: 700; font-size: 11px; text-transform: uppercase; letter-spacing: .03em;
-  margin: 18px 0 20px;
+  margin: var(--space-flow) 0;
 }
 .rp-illustration.rp-illustration-sm { height: 120px; width: 150px; margin: 0; flex-shrink: 0; border-radius: 16px; }
 .rp-illustration.rp-illustration-circle { height: 40px; width: 40px; border-radius: 50%; margin: 0; flex-shrink: 0; font-size: 7px; }
@@ -91,7 +104,7 @@ const CSS = `
    padding-top is bumped to match, just below — scoped to .rp-hero-
    body-band, not the shared .rp-band default, since other 'a'-colored
    bands on the page must keep their own padding) and the same 36px
-   again before .rp-bars-card right after it — three evenly-spaced
+   again before .rp-hero-pattern-card right after it — three evenly-spaced
    components in this band instead of mismatched ad-hoc margins. (This
    doesn't fold in the hero band's own padding-bottom above — that's
    reserved specifically for the wave divider shape, a different kind
@@ -100,8 +113,77 @@ const CSS = `
 /* Image column retired from this row — the hero illustration now lives
    up in the header band itself (.rp-hero-float, below) — so the text
    simply takes the full width it used to share with that column. */
-.rp-hero-text-col { margin: 0 0 36px; }
+/* Adds to the band's own bottom padding for a clear break before the next
+   section. */
+.rp-hero-text-col { margin: 0 0 24px; }
 .rp-hero-text-col .rp-body { margin: 0; }
+.rp-hero-section .rp-h2 { margin-bottom: var(--space-label); }
+.rp-hero-section + .rp-hero-section { margin-top: 36px; }
+/* Locked/unlocked sections + their localhost-only dev toggle, pinned to
+   the section's top-right corner beside its first heading. */
+.rp-lockable { position: relative; }
+.rp-dev-lock-toggle {
+  position: absolute; top: 2px; right: 0; z-index: 5; cursor: pointer;
+  padding: 7px 12px; border: 2px dashed var(--ink); border-radius: 999px;
+  background: var(--white); color: var(--ink); font-weight: 700; font-size: 12px;
+}
+/* Unlock/upgrade promo card under the intro text: centered, slightly
+   narrower than the text, accent top edge, tinted wave behind the image. */
+.rp-intro-window {
+  position: relative; overflow: hidden; width: 94%; max-width: 760px; margin: 36px auto 0; padding: 26px 20px 30px; box-sizing: border-box;
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+  background: var(--white); border-top: 5px solid var(--accent-alt-deep); border-radius: 18px;
+  box-shadow: 0 18px 50px rgba(0,0,0,.13), 0 2px 8px rgba(0,0,0,.05);
+}
+.rp-intro-window-bg { position: absolute; top: 0; left: 0; width: 100%; height: 140px; }
+.rp-illustration.rp-intro-window-image { position: relative; width: 100%; max-width: 240px; height: 140px; margin: 0; border: 2px solid var(--border); box-sizing: border-box; }
+.rp-intro-window-tag {
+  margin-top: 18px; padding: 6px 14px; border-radius: 999px; background: var(--chip-yellow);
+  color: var(--marigold-800); font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: .04em;
+}
+.rp-intro-window-title { font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: 24px; line-height: 1.2; color: var(--ink); margin: 10px 0 8px; }
+.rp-intro-window-copy { font-weight: 500; font-size: 16px; line-height: 1.6; color: var(--ink); max-width: 600px; margin: 0 0 20px; text-wrap: balance; }
+.btn.rp-intro-window-btn { width: auto; padding: 15px 38px; font-size: 16px; border-radius: 999px; }
+/* 12 character traits chart: small multiples, 2 columns on phones and 4 on
+   desktop, with the shared "Unlock now" gate placed below the grid. */
+.rp-gauge-label { display: inline-block; margin: 0 0 var(--space-label); padding: 5px 12px; border-radius: 999px; background: var(--marigold-100); color: var(--marigold-800); font-weight: 700; font-size: 13px; line-height: 1.3; }
+.rp-gauge-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0 0 10px; font-weight: 600; font-size: 13px; color: var(--ink); }
+.rp-gauge-legend span { display: inline-flex; align-items: center; gap: 7px; }
+.rp-gauge-legend i { display: block; border-radius: 999px; }
+.rp-gauge-legend i.you { width: 13px; height: 13px; background: var(--ink); }
+.rp-gauge-legend i.you.locked { width: 20px; height: 9px; background: var(--ink-faint); filter: blur(1px); }
+.rp-gauge-legend i.avg { width: 0; height: 0; border-radius: 0; border: 6px solid transparent; border-top: 10px solid var(--ink-faint); border-bottom: 0; }
+.rp-gauge-compare { margin: 2px 0 0; text-align: center; font-weight: 500; font-size: 12px; line-height: 1.4; color: var(--ink-soft); }
+.rp-gauge-note { margin: 0 0 var(--space-label); font-weight: 500; font-size: 14px; color: var(--ink-soft); }
+.rp-gauge-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 18px; }
+.rp-gauge { display: flex; flex-direction: column; justify-content: flex-end; }
+.rp-gauge-name { text-align: center; margin: 0 0 6px; font-weight: 700; font-size: 14px; line-height: 1.3; color: var(--ink); }
+.rp-gauge-chart { position: relative; width: 100%; max-width: 186px; margin: 0 auto; }
+.rp-gauge-zone { filter: blur(2px); }
+.rp-gauge-chart > svg { display: block; width: 100%; height: auto; }
+.rp-gauge-chart text { font-size: 15px; font-weight: 500; fill: var(--ink-faint); }
+.rp-lock-tag {
+  flex-shrink: 0; display: inline-flex; align-items: center; gap: 5px;
+  padding: 4px 9px; border-radius: 999px; background: var(--ink); color: var(--white); font-weight: 700; font-size: 13px; line-height: 1.3;
+}
+.rp-gauge-tag { position: absolute; left: 50%; bottom: 22%; transform: translateX(-50%); }
+.rp-gauge-value { font-weight: 800; font-size: 19px; line-height: 1.3; color: var(--ink); }
+.rp-readings { margin-top: var(--space-flow); padding-top: var(--space-flow); border-top: 1px solid var(--border); }
+.rp-readings-label { margin: 12px 0 var(--space-flow); padding: 8px 20px; font-family: 'Fredoka', sans-serif; font-weight: 600; font-size: 19px; line-height: 1.2; }
+.rp-readings-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px 32px; }
+.rp-reading-title { margin: 0; font-weight: 800; font-size: 16px; line-height: 1.35; color: var(--ink); }
+.rp-reading { display: flex; align-items: flex-start; gap: 14px; }
+.rp-reading-body { min-width: 0; }
+.rp-reading-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; }
+.rp-reading-icon svg { width: 22px; height: 22px; }
+.rp-reading-level { color: var(--marigold-800); }
+.rp-reading-text { margin: 4px 0 0; font-weight: 500; font-size: 14px; line-height: 1.55; color: var(--ink-soft); }
+.rp-readings.locked { margin-bottom: var(--space-flow); }
+.rp-readings.locked .rp-reading-title .rp-lock-tag { vertical-align: middle; }
+.rp-readings.locked .rp-reading-text { filter: blur(4px); user-select: none; pointer-events: none; }
+/* Image placeholder after the Introduction: full text width,
+   taller on desktop (2:1 at 900px wide) — see the 1024px media query. */
+.rp-illustration.rp-intro-image { height: 320px; margin: var(--space-flow) 0; border: 2px solid var(--border); box-sizing: border-box; }
 
 /* Hero illustration, floating in the header's own lower-right corner.
    Sibling of .rp-band-inner (not nested inside it) so it's positioned
@@ -136,6 +218,24 @@ const CSS = `
    edge) never assumes white. */
 .rp-band.rp-band-a { background: var(--white); --rp-band-bg: var(--white); }
 .rp-band.rp-band-b { background: var(--card); --rp-band-bg: var(--card); }
+/* Section after Section One: the whole page changes to the hero's pale
+   yellow with wavy edges in the hero's style (template.js's waveEdge). --wave is the
+   height of each edge. The fill and edges are 100vw wide so they span the
+   full window, behind the sidebar, while the text stays in its column;
+   --shift is how far the window's center sits from this column's center
+   (see the 1024px query). .rp-root hides the sideways overflow. */
+.rp-band.rp-band-wave {
+  --wave: 64px; --shift: 0px; --rp-band-bg: var(--marigold-50);
+  background: none; z-index: 0; clip-path: none;
+  padding-top: calc(var(--wave) + 24px); padding-bottom: calc(var(--wave) + 30px);
+}
+.rp-band-wave::before, .rp-wave-edge { position: absolute; z-index: -1; left: calc(50% + var(--shift)); width: 100vw; margin-left: -50vw; }
+/* 1px overlap so no hairline shows between the fill and the edges. */
+.rp-band-wave::before { content: ''; top: calc(var(--wave) - 1px); bottom: calc(var(--wave) - 1px); background: var(--rp-band-bg); }
+.rp-wave-edge { display: block; height: var(--wave); }
+.rp-wave-edge-top { top: 0; }
+.rp-wave-edge-bottom { bottom: 0; transform: rotate(180deg); }
+.rp-band-wave .rp-plain-card { border-color: #EFE3BF; }
 /* T023: round-1's diagonal gradient band was itself rejected along with
    everything inside it — back to a flat fill, but a soft warm tint
    (--chip-yellow) rather than plain white/card, so the hero band still
@@ -168,7 +268,15 @@ const CSS = `
    above keeps it (and the desktop rounded corners) clipped cleanly. */
 .rp-hero-wave { position: absolute; left: 0; right: 0; bottom: -1px; width: 100%; height: 68px; display: block; }
 .rp-band.rp-band-offer { background: var(--chip-yellow); --rp-band-bg: var(--chip-yellow); }
-.rp-band-inner { max-width: 600px; margin: 0 auto; position: relative; }
+/* Widened (600 -> 720px) per explicit user request for the content
+   column to fill more of the page — 600px was the exact fit for a
+   640px phone (640 - .rp-shell's 20px/side padding = 600) but left real
+   dead margin at any tablet-ish width above that, up to the 1024px
+   desktop breakpoint below, where .rp-shell switches from max(640px,
+   95vw) to a fixed layout entirely. 720px still yields to the phone-
+   width case (600px of actual room still wins there) while using the
+   extra room tablet widths actually have. */
+.rp-band-inner { max-width: 720px; margin: 0 auto; position: relative; }
 .rp-band:first-of-type { padding-top: 26px; }
 /* Same specificity as the rule above (two selectors each), and the
    hero band IS the first .rp-band in the DOM — without this, the rule
@@ -176,7 +284,7 @@ const CSS = `
    padding-top override just set above. */
 .rp-band.rp-band-hero:first-of-type { padding-top: 92px; }
 
-.rp-section-head { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; scroll-margin-top: 90px; }
+.rp-section-head { display: flex; align-items: center; gap: 12px; margin: 0 0 var(--space-label); scroll-margin-top: 90px; }
 /* Outline badge — white fill, accent-deep ring, ink number — not a
    solid accent-filled dot, per the reference's own numbered circles. */
 /* display:flex made this a block-level box sitting inside the heading's
@@ -189,15 +297,45 @@ const CSS = `
    combos elsewhere on this page (e.g. .rp-tooltip). */
 .rp-section-num {
   display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
-  vertical-align: middle; margin-right: 10px;
-  width: 30px; height: 30px; border-radius: 50%; background: var(--white);
+  vertical-align: middle; margin-right: 12px;
+  width: 34px; height: 34px; border-radius: 50%; background: var(--white);
   border: 2px solid var(--accent-alt-deep);
-  font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: 14px; color: var(--ink);
+  font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: 16px; color: var(--ink);
 }
+/* Sized up (26 -> 30px here, 28 -> 34px at the 1024px override below)
+   per explicit user request — "significantly larger, as long as it
+   doesn't break into multiple lines." Checked against every section
+   heading's actual rendered text at these sizes: comfortably one line
+   at both this base size (in a >=720px-wide content column — see
+   .rp-band-inner's own 720px base cap) and the desktop size (900px
+   column) for every heading except the work section's "How the {type}
+   type shows up at work and study" — the one outlier at ~2x the length
+   of the others — which can still wrap on a narrow phone column (and
+   already did, marginally, at the smaller pre-existing size too, since
+   that heading was always the long end of the set). Shortening that
+   one heading's copy, not the font size, is the fix if strict one-line
+   behavior is needed there as well. */
 h2.rp-h2 {
-  font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: 26px; line-height: 1.25;
+  font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: 30px; line-height: 1.25;
   color: var(--ink); margin: 0;
 }
+
+/* Chapter-style section title ("Section One" label + large heading + accent
+   rule), clearly a step above the plain h2/h3 headings. */
+.rp-chapter-head { display: block; margin: 72px 0 var(--space-flow); }
+.rp-band-wave .rp-chapter-head { margin-top: 0; } /* the wave already gives the space above */
+/* Right after a wave band (Career -> Growth): the wave's own padding is
+   already most of the gap, so a shorter top margin here. */
+.rp-band-wave + .rp-band .rp-band-inner > .rp-chapter-head:first-child { margin-top: 24px; }
+.rp-chapter-head h2.rp-h2 { display: block; font-size: 38px; line-height: 1.15; }
+.rp-chapter-head h2.rp-h2::after { content: ''; display: block; width: 72px; height: 6px; margin-top: 16px; border-radius: 999px; background: var(--accent); }
+.rp-chapter-label {
+  display: table; margin-bottom: 14px; padding: 7px 16px; border-radius: 999px; background: var(--chip-yellow); color: var(--marigold-800);
+  font-size: 14px; line-height: 1.3; letter-spacing: .06em; text-transform: uppercase;
+}
+
+/* Text between the 5 bars and the 12 trait gauges. */
+.rp-hero-text-col .rp-body.rp-after-bars { margin-top: 0; }
 
 /* ---- T023 hero rebuild ----
    Structurally different mechanic from the rejected round-1 design:
@@ -240,16 +378,14 @@ h2.rp-h2 {
    (still the largest, most dominant element by far) carries the
    "most important" signal now; the lighter weight keeps it readable
    instead of overwhelming. */
-.rp-hero-headline {
-  font-family: 'Fredoka', sans-serif; font-weight: 600; font-size: clamp(32px, 9.8vw, 50px); line-height: 1.1;
-  color: var(--on-accent-label); margin: 0 0 18px; white-space: nowrap;
-}
-/* Follow-up (round 14): the "not a formal diagnosis" disclaimer line
-   (.rp-hero-screener-note) was removed from the hero outright — gone
-   from the markup, rule removed here too since nothing uses it. */
+/* .rp-hero-headline ("You might have ADHD") removed outright per
+   explicit user request — the type-title below is now the header's
+   only heading, so it's promoted to <h1> (template.js) and sized up
+   to take over the headline's old role as the dominant line, instead
+   of reading as a secondary line underneath a headline that no longer
+   exists. */
 /* Follow-up (round 6): was a solid pill/chip — now plain title text
-   (no box, no fill), sized clearly below the main headline so it
-   reads as a secondary title, not a tag.
+   (no box, no fill).
    Follow-up (round 7): split into two spans so the actual claim
    ("signs of {type} ADHD") visually contrasts with its own lead-in
    ("Your answers show").
@@ -257,54 +393,64 @@ h2.rp-h2 {
    (not the shared parent) — so wrapping, if the viewport is too
    narrow for both phrases together, happens BETWEEN them rather than
    mid-phrase, while each one is still sized as large as it can be
-   without breaking apart on its own. Color is the same
-   --on-accent-label the headline uses, just lighter via opacity
-   (not a second invented color) — same hue, clearly secondary. */
+   without breaking apart on its own. */
 .rp-hero-type-title { margin: 0; line-height: 1.35; }
 /* Follow-up (round 14): forced onto its own line ABOVE the type name
    always (display:block), rather than wrapping there only when the
    viewport happened to be too narrow for both on one line — and
-   recolored to an actual yellow (marigold-700, a strong amber-gold)
-   instead of the same brown the headline uses, so it reads as its own
-   distinct, lighter-toned line. Still dark enough against this band's
-   pale --chip-yellow fill. Slightly smaller, full opacity (the color
-   itself now carries the "lighter than the title" distinction, not a
-   dimmed opacity). */
+   recolored to an actual yellow (marigold-700, a strong amber-gold).
+   Still dark enough against this band's pale --chip-yellow fill.
+   Sized up (16px -> 20px, 20px -> 26px desktop) now that it leads the
+   header rather than sitting under a headline. */
 .rp-hero-type-lead {
-  font-family: 'Nunito', sans-serif; font-weight: 500; font-size: 16px;
-  color: var(--marigold-700); display: block; margin: 0 0 2px;
+  font-family: 'Nunito', sans-serif; font-weight: 500; font-size: 20px;
+  color: var(--marigold-700); display: block; margin: 0 0 4px;
 }
-/* Promoted to a genuine secondary title — as bold as the headline and
-   sized close behind it.
-   Follow-up (round 15): sized down slightly, and recolored to an
-   actual bright gold (marigold-500) instead of the headline's brown —
-   a real "shade of yellow," clearly brighter than the lead line above
-   it (marigold-700), still dark enough to hold up against the band's
-   own brighter background. */
+/* Promoted to the header's primary title — sized up (was clamp(18px,
+   6.5vw, 29px) / 38px desktop) to take over the removed headline's
+   dominant role instead of reading as a secondary line.
+   Follow-up (round 15): recolored to an actual bright gold
+   (marigold-500) instead of the former headline's brown — a real
+   "shade of yellow," clearly brighter than the lead line above it
+   (marigold-700), still dark enough to hold up against the band's own
+   brighter background. */
 .rp-hero-type-emphasis {
-  font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: clamp(18px, 6.5vw, 29px);
+  font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: clamp(26px, 9.5vw, 48px);
   color: var(--marigold-500); opacity: 1;
   text-transform: uppercase; letter-spacing: .02em; white-space: nowrap;
 }
 /* Disclaimer, living in the header itself per explicit user request.
-   Positioned absolute (sibling of .rp-band-inner, same technique as
-   .rp-hero-float just above) rather than pushed down with margin —
-   margin would grow .rp-band-hero's own height since the band isn't a
-   fixed size, it just wraps its content plus fixed padding; this way
-   it sits low in the band's own reserved bottom padding without
-   changing the band's size at all. bottom value clears .rp-hero-wave's
-   own height (68px here, 86px at the 1024px override below) with a
-   small buffer so the curve never runs through the text. Same
-   --on-accent-label hue the rest of this band's text uses, at reduced
-   opacity (the same "lighter than the line above it" technique
-   .rp-hero-type-lead's own color already establishes) to keep it
-   legible without pulling focus. right is inset past .rp-hero-float's
-   own right:20px + width:120px (plus a buffer) so the two never
-   overlap — recalculated for the floating illustration's desktop
-   right:44px + width:170px at the 1024px override below. */
+   Follow-up (round 19): moved into normal flow, right under the type-
+   title text in .rp-hero-top-block (template.js), instead of being
+   absolutely positioned as a separate floating caption low in the
+   band — now reads as part of the same header text block rather than
+   a disconnected footnote.
+   Follow-up (round 20): sized up from an 11px/opacity-.55 micro-caption
+   to match the reference the user pointed at (16personalities' profile
+   pages set their body copy at a plain, fully-legible 16px) — same
+   font-family/weight/size as this page's own .rp-body p, not a shrunken
+   footnote treatment.
+   Follow-up (round 21): dialed back down, per explicit user request —
+   16px read as too prominent for a disclaimer. 12px matches this page's
+   other fine-print conventions (.rp-toc-note, .rp-offer-fineprint).
+   Also given a leading warning-sign emoji (in the markup, template.js)
+   per explicit user request, so the icon inherits this same color/size
+   automatically rather than needing its own rule. Kept on
+   --on-accent-label (this band's own text color) instead of --ink,
+   since it still sits on the yellow hero band.
+   Follow-up (round 22): padding-right restored — moving this into
+   normal flow (above) dropped the old absolute-positioned rule's own
+   right:160px clearance from .rp-hero-float (the floating
+   illustration, position:absolute/bottom-anchored within this same
+   band, so it doesn't push this paragraph's flow width on its own).
+   Without it, on narrow screens this paragraph wraps across enough
+   lines to reach down into the illustration's own bottom-right box and
+   render underneath/behind it. 160px matches .rp-hero-float's own
+   right:20px + width:120px + a small buffer (same number the old
+   absolute rule used); the 1024px override below matches its bigger
+   desktop box (right:44px + width:170px) the same way. */
 .rp-hero-disclaimer {
-  position: absolute; left: 20px; right: 160px; bottom: 80px;
-  margin: 0; font-weight: 600; font-size: 11px; line-height: 1.45; color: var(--on-accent-label); opacity: .55;
+  margin: 10px 0 0; padding-right: 160px; font-weight: 600; font-size: 12px; line-height: 1.5; color: var(--on-accent-label);
 }
 /* Follow-up (round 4): the stat badge used to sit inline after the hook
    paragraph, in a left-aligned row — read as disconnected, bolted on
@@ -317,48 +463,91 @@ h2.rp-h2 {
 .rp-hero-top-row { display: flex; flex-direction: column; gap: 32px; }
 .rp-hero-top-block { flex: 1; min-width: 0; }
 
-/* ---- Spectrum bars (area bars + the inattentive/hyperactive-impulsive
-   split bar): a dual-anchored "Low ↔ High" track with the value as a
-   floating label pinned to a marker, tracking the reference's own trait-
-   bar mechanic — adapted since this app's 5 areas are each a single 0–
-   100% strength, not a named bipolar pair like the reference's own
-   dimensions. Sits in a plain card shell (--card bg, 2px --border, 22px
-   radius — the quiz-funnel-adhd-ui data-viz container shape). */
-/* margin-top gives the heading+hook text above it (e.g. section 1's
-   "Your results across 5 areas" + its hook line) real breathing room
-   from the card, instead of the 10px .rp-hook already has on its own
-   (too tight, reading as if the text sat on/inside the card's edge).
-   The hero's own .rp-bars-card usage overrides this via the more
-   specific .rp-hero-body-band .rp-bars-card rule below, so this only
-   actually affects the areas section's card. */
-.rp-bars-card { background: var(--card); border: 2px solid var(--border); border-radius: 22px; padding: 24px; margin-top: 20px; box-sizing: border-box; }
-/* Scoped to this band only — the "areas" section reuses .rp-bars-card
-   too, with its own unrelated spacing right after its hook paragraph,
-   which must stay untouched.
-   margin-bottom added to match margin-top: paragraphs 3-4 now sit
-   right after this card (see renderHero's second .rp-hero-text-col),
-   and that element's own margin-top is 0, so without this the card
-   had a 36px gap above but none below. */
-.rp-hero-body-band .rp-bars-card { margin-top: 36px; margin-bottom: 36px; }
-.rp-spec-row { margin-bottom: 30px; }
-.rp-spec-row:last-child { margin-bottom: 0; }
-.rp-spec-name { display: flex; align-items: center; gap: 6px; font-weight: 800; font-size: 15px; color: var(--ink); margin-bottom: 18px; }
-.rp-spec-track { position: relative; height: 8px; background: var(--track); border-radius: 8px; margin: 0 8px; }
-.rp-spec-fill { position: absolute; top: 0; left: 0; bottom: 0; border-radius: 8px; }
-.rp-spec-marker {
-  position: absolute; top: 50%; width: 18px; height: 18px; border-radius: 50%;
-  background: var(--white); box-sizing: border-box; transform: translate(-50%, -50%);
+/* ---- Locked charts: one frame holding the chart and, directly below it,
+   the same "Unlock now" card (template.js's chartGateCard). The card never
+   covers the chart. Both charts share these rules; no per-chart variants. */
+.rp-chart-panel { margin: var(--space-flow) 0; padding: 14px; box-sizing: border-box; background: var(--card); border: 2px solid var(--border); border-radius: 22px; }
+.rp-pattern-gate-card {
+  position: relative; width: 100%; box-sizing: border-box; margin-top: 38px;
+  background: var(--white); border: 2px solid var(--border);
+  border-radius: 18px; padding: 26px 20px 14px; text-align: center;
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  box-shadow: 0 6px 18px rgba(0,0,0,.07);
 }
-.rp-spec-value {
-  position: absolute; bottom: 100%; margin-bottom: 8px; transform: translateX(-50%);
-  white-space: nowrap; background: var(--ink); color: var(--white);
-  font-weight: 800; font-size: 12.5px; padding: 5px 10px; border-radius: 100px;
+/* Areas chart only (5 trait rows) — a top:% offset previously either
+   ate into the middle rows or (at 90%) overflowed past the wrap's own
+   bottom edge into the trait write-ups below it. Bottom-anchored
+   instead: per explicit request the card must never spill past the
+   chart into the text content below it, and anchoring to the wrap's
+   own bottom edge guarantees that regardless of exact card/row
+   heights, while still sitting as low (and therefore as far "up" from
+   that old overflowing position) as it safely can. */
+.rp-pattern-gate-topbar { position: absolute; top: 0; left: 0; right: 0; height: 7px; background: var(--accent-alt-deep); border-radius: 16px 16px 0 0; }
+.rp-pattern-gate-badge {
+  position: relative; width: 40px; height: 40px; border-radius: 50%; background: var(--accent-alt-deep);
+  display: flex; align-items: center; justify-content: center; margin: -46px 0 8px;
+  box-shadow: 0 2px 6px rgba(0,0,0,.14);
 }
-.rp-spec-value::after {
-  content: ''; position: absolute; top: 100%; left: 50%; transform: translateX(-50%);
-  border: 4px solid transparent; border-top-color: var(--ink);
+.rp-pattern-gate-glow {
+  position: absolute; inset: -7px; border-radius: 50%; background: var(--accent-alt-deep);
+  opacity: .5;
 }
-.rp-spec-ends { display: flex; justify-content: space-between; margin-top: 9px; font-weight: 700; font-size: 12.5px; color: var(--ink-faint); }
+.rp-pattern-gate-title { font-family: 'Fredoka', sans-serif; font-weight: 600; font-size: 19px; color: var(--ink); margin: 0; }
+.rp-pattern-gate-copy { font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif; font-weight: 500; font-size: 14px; color: var(--ink-soft); line-height: 1.5; margin: 0 0 6px; }
+.rp-pattern-gate-btn { width: auto !important; padding: 10px 24px !important; font-size: 14px !important; display: inline-flex !important; border-radius: 100px !important; transition: transform .15s ease; }
+.rp-pattern-gate-btn:hover { transform: translateY(-1px); }
+
+/* ---- 5 traits chart (template.js's traitSlider) ----
+   Narrow: each trait's panel opens right under its row. Wide: rows on the
+   left, one panel on the right; all panels share that grid cell so the
+   height never jumps when switching. --at is 0-100, --c the trait color. */
+.rp-sliders-card { background: var(--white); border: 2px solid var(--border); border-radius: 18px; overflow: hidden; }
+.rp-sliders { display: grid; grid-template-columns: minmax(0, 1fr); padding: 10px; }
+.rp-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 18px; padding: 14px 26px; background: var(--border); }
+.rp-actions p { margin: 0; font-weight: 600; font-size: 15px; line-height: 1.4; color: var(--ink); }
+.rp-actions-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.rp-action {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px; box-sizing: border-box; min-height: 44px; padding: 8px 18px; margin: 0;
+  border: 2px solid var(--border); border-radius: 999px; background: var(--white); color: var(--ink);
+  font-family: inherit; font-weight: 700; font-size: 14px; line-height: 1.2; text-decoration: none; cursor: pointer; transition: transform .15s ease;
+}
+.rp-action.primary { border-color: var(--accent); background: var(--accent); }
+.rp-action:hover { transform: translateY(-1px); }
+.rp-action:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+#compare-traits { scroll-margin-top: 20px; }
+.rp-slider-row {
+  display: block; width: 100%; box-sizing: border-box; padding: 9px 16px 8px; margin: 0; border: 0; border-radius: 12px;
+  background: transparent; font-family: inherit; text-align: left; color: var(--ink); cursor: pointer;
+}
+.rp-slider-row:hover, .rp-slider-row.active { background: var(--border); }
+.rp-slider-row:focus-visible { outline: 3px solid var(--accent-alt-deep); outline-offset: -3px; }
+.rp-slider-title {
+  position: relative; left: calc(var(--at) * 1%); transform: translateX(calc(var(--at) * -1%));
+  display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; font-weight: 700; font-size: 15px; line-height: 1.4;
+}
+.rp-slider-pct { font-weight: 800; color: var(--ink); color: color-mix(in srgb, var(--c) 50%, var(--ink)); }
+.rp-slider-track { display: flex; gap: 3px; margin: 5px 0 4px; }
+.rp-brick { flex: 1 1 0; min-width: 0; height: 13px; box-sizing: border-box; border: 1.5px solid #E3E3DC; border-radius: 4px; background: var(--white); }
+.rp-brick.filled { border-color: transparent; background: var(--c); }
+.rp-brick.locked { border-color: transparent; background: #E3E3DC; }
+.rp-brick.locked.zone, .rp-brick.locked.zone-edge { background: var(--ink-faint); filter: blur(2px); }
+.rp-brick.locked.zone-edge { opacity: .55; }
+.rp-slider-ends { display: flex; justify-content: space-between; font-weight: 500; font-size: 12px; line-height: 1.3; color: var(--ink-soft); }
+.rp-slider-panel { display: none; box-sizing: border-box; padding: 18px; margin: 4px 0 8px; border-radius: 12px; background: var(--border); text-align: center; }
+.rp-slider-panel.active { display: block; }
+.rp-slider-panel-num { display: block; font-weight: 600; font-size: 13px; color: var(--ink-soft); }
+.rp-slider-panel-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 8px; margin: 4px 0 0; font-family: 'Fredoka', sans-serif; font-weight: 600; font-size: 20px; line-height: 1.25; color: var(--ink); }
+.rp-slider-panel .rp-slider-panel-image { height: 130px; margin: 14px 0; border-radius: 14px; background: var(--chip); color: var(--ink-soft); }
+.rp-slider-panel.locked .rp-slider-panel-image { background: var(--white); }
+.rp-slider-panel p { margin: 0; text-align: left; font-weight: 500; font-size: 15px; line-height: 1.55; color: var(--ink); }
+@media (min-width: 720px) {
+  .rp-sliders { grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); }
+  .rp-slider-row { grid-column: 1; }
+  .rp-slider-row.active { border-radius: 12px 0 0 12px; }
+  .rp-slider-panel { display: block; visibility: hidden; grid-column: 2; grid-row: 1 / span 5; margin: 0; }
+  .rp-slider-panel.active { visibility: visible; }
+  .rp-slider-panel:nth-of-type(1) { border-top-left-radius: 0; }
+}
 .rp-tooltip {
   all: unset; cursor: help; display: inline-flex; align-items: center; justify-content: center;
   width: 18px; height: 18px; border-radius: 50%; background: var(--chip-yellow);
@@ -371,7 +560,7 @@ h2.rp-h2 {
    a green check. .warn (challenges): an amber "!". .chip (plain
    signs/locked items): a small accent-chip square, adhd-ui's own
    icon-chip pattern, reused here rather than a third icon style. */
-.rp-feature-grid { display: grid; grid-template-columns: 1fr; gap: 14px; margin: 0 0 6px; }
+.rp-feature-grid { display: grid; grid-template-columns: 1fr; gap: 14px; margin: 0 0 var(--space-flow); }
 .rp-feature-item { display: flex; gap: 10px; align-items: flex-start; }
 .rp-feature-icon {
   width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0; margin-top: 1px;
@@ -379,8 +568,18 @@ h2.rp-h2 {
 }
 .rp-feature-icon.ok { background: #eaf6ef; }
 .rp-feature-icon.warn { background: var(--chip-yellow); }
+/* Titled items (Your Career lists): icon tile + bold title over a short
+   description. The tile is .rp-reading-icon, shared with the readings. */
+.rp-titled-grid { gap: 22px 32px; }
+.rp-titled-grid .rp-feature-item { gap: 14px; }
+.rp-titled-title { margin: 0; font-weight: 700; font-size: 18px; line-height: 1.35; color: var(--ink); }
+.rp-titled-text { margin: 4px 0 0; font-weight: 400; font-size: 16px; line-height: 1.5; color: var(--rp-text); }
 .rp-feature-icon.chip { width: 20px; height: 20px; border-radius: 6px; background: var(--chip-yellow); margin-top: 2px; }
-.rp-feature-item span { display: block; font-weight: 700; font-size: 15.5px; line-height: 1.55; color: var(--ink); }
+.rp-feature-item span { display: block; font-weight: 700; font-size: 18px; line-height: 1.45; color: var(--ink); }
+/* The icon is a <span> too: keep it a centered flex box, not the block
+   the rule above sets for the item's text. */
+.rp-feature-item .rp-feature-icon { display: flex; }
+.rp-feature-item .rp-reading-icon { display: grid; }
 
 /* Plain neutral 2-column card grid — the type section's list_items
    only (see template.js's plainCardGrid), matching a reference layout
@@ -388,9 +587,15 @@ h2.rp-h2 {
    the bold text, same text style .rp-feature-item span already uses
    for visual consistency with the rest of the page. Column
    breakpoints mirror .rp-feature-grid's own (480px/1024px) above. */
-.rp-plain-grid { display: grid; grid-template-columns: 1fr; gap: 14px 24px; margin: 0 0 6px; }
+.rp-plain-grid { display: grid; grid-template-columns: 1fr; gap: 14px 24px; margin: 0 0 var(--space-flow); }
 .rp-plain-card { border-top: 1.5px solid var(--border); padding-top: 14px; }
-.rp-plain-card span { display: block; font-weight: 700; font-size: 15.5px; line-height: 1.55; color: var(--ink); }
+.rp-plain-card span { display: block; font-weight: 700; font-size: 18px; line-height: 1.45; color: var(--ink); }
+/* Glossary-shape cards (name: description, e.g. the 12 character traits)
+   — only the name should carry weight/emphasis, so this uses a <p> with
+   an inline <strong> instead of the bold-whole-span rule just above,
+   which is for standalone single-statement cards elsewhere on the page. */
+.rp-trait-glossary { margin: 0; font-weight: 400; font-size: 18px; line-height: 1.45; color: var(--rp-text); }
+.rp-trait-glossary strong { font-weight: 700; color: var(--ink); }
 
 /* ---- Locked blocks: the real heading + first line (required, always
    shown, never blurred), then the SAME feature-grid shape as above
@@ -398,9 +603,9 @@ h2.rp-h2 {
    decorative text, never the real locked body), with ONE centered
    floating "Unlock now" card over the grid — a solid card, not a
    gradient fade, tracking the reference's own floating unlock card. */
-.rp-locked { margin-top: 20px; }
-.rp-locked-heading { font-family: 'Fredoka', sans-serif; font-weight: 600; font-size: 20px; color: var(--ink); margin: 0 0 6px; }
-.rp-locked-first-line { font-weight: 600; font-size: 16px; color: var(--ink-soft); margin: 0 0 14px; }
+.rp-locked { margin-top: var(--space-flow); }
+.rp-locked-heading { font-family: 'Fredoka', sans-serif; font-weight: 600; font-size: 22px; color: var(--ink); margin: 0 0 var(--space-label); }
+.rp-locked-first-line { font-weight: 600; font-size: 18px; color: var(--ink); margin: 0 0 var(--space-flow); }
 .rp-locked-grid { position: relative; }
 .rp-locked-grid .rp-feature-grid { filter: blur(3px); user-select: none; pointer-events: none; }
 .rp-locked-overlay {
@@ -480,12 +685,16 @@ h2.rp-h2 {
    reuses only existing tokens/radii/shadows for it, see the report. */
 @media (min-width: 1024px) {
   .rp-hero-float { right: 44px; bottom: 26px; width: 170px; }
+  .rp-hero-disclaimer { padding-right: 234px; }
   .rp-illustration.rp-illustration-float { height: 170px; }
-  /* Mirrors .rp-hero-float's bump just above — left/bottom match the
-     band's own larger desktop padding (44px/112px), right clears the
-     floating illustration's wider desktop box (right:44px + 170px +
-     buffer), bottom clears the taller 86px wave below. */
-  .rp-hero-disclaimer { left: 44px; right: 234px; bottom: 96px; }
+  .rp-illustration.rp-intro-image { height: 450px; }
+  .rp-chart-panel { padding: 22px; }
+  .rp-gauge-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 26px 22px; }
+  .rp-readings-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rp-intro-window { padding: 32px 40px 38px; }
+  .rp-intro-window-bg { height: 165px; }
+  .rp-illustration.rp-intro-window-image { max-width: 300px; height: 170px; }
+  .rp-intro-window-title { font-size: 29px; }
   /* T023: widened further on top of the earlier 680/600 -> 760/720
      bump (see git log) per explicit user request for more breathing
      room. .rp-shell 1140 -> 1260, .rp-main 760 -> 880, .rp-band-inner
@@ -510,48 +719,71 @@ h2.rp-h2 {
      Follow-up: 1100 was too wide per explicit user feedback — dialed
      back to 900. */
   .rp-shell { max-width: 1320px; display: flex; gap: 32px; align-items: flex-start; padding: 56px 40px 80px; }
-  .rp-main { flex: 1; min-width: 0; max-width: 900px; }
+  /* Follow-up (round 24): the sidebar is back in this flex row as a
+     real second flex item (position:sticky, not position:fixed — see
+     .rp-toc-desktop below) per explicit user request: a fixed sidebar
+     positioned purely from viewport-width math, independent of where
+     .rp-main actually rendered, could overlap the content column at
+     plenty of real desktop widths (anywhere the viewport was wide
+     enough for the 1024px breakpoint but narrower than ~1100px, main's
+     own effective width and the sidebar's viewport-anchored position
+     landed on top of each other) — flexbox guarantees that can't happen
+     once the sidebar is an actual sibling again. .rp-main dialed back
+     1000 -> 988 so main (988) + the row's own 32px gap + the sidebar's
+     220px add up to exactly 1240 (.rp-shell's 1320px cap minus its own
+     80px side padding) — the row's full available width, zero slack,
+     so the sidebar sits flush against the shell's own right edge (as
+     far right as this page's layout allows) with guaranteed breathing
+     room from .rp-main on its other side. */
+  .rp-main { flex: 1; min-width: 0; max-width: 988px; }
   .rp-toc-mobile { display: none; }
-  /* Taken out of the flex row via position:fixed (was sticky, which
-     still reserved its own 240px column) — it now floats directly
-     over the page instead, per explicit user request. 'right' mirrors
-     .rp-shell's own centering math: once the viewport exceeds the
-     shell's 1320px cap, max() keeps the card pinned the same 40px
-     inset from the shell's actual right edge rather than drifting
-     toward the real viewport edge as the outer margin grows; below
-     that cap (shell == 100vw, no outer margin) it falls back to a
-     flat 40px matching .rp-shell's own side padding. z-index sits
-     above .rp-toc-mobile's own 5 and the shadow reuses this file's
-     established "floating card" value (see .rp-locked-overlay /
-     .rp-hero-float) for a consistent elevated look. */
+  /* Simplified per a reference layout the user supplied, as closely as
+     this page's own needs allow: that reference's aside is plain text
+     with no background/border/shadow at all, but ours needs to read as
+     a floating card wherever it passes over a colored band behind it —
+     a fully transparent version would go illegible there. Kept a flat
+     white fill only; dropped the card border, colored top accent,
+     shadow, type badge, "unlock" banner, and share/email buttons
+     entirely. position:sticky (not fixed) is what makes it "float" here
+     — it scrolls with the page until it hits top:56px, then holds
+     there while .rp-main scrolls past underneath, the same visual
+     effect fixed gave, just driven by its real flex-item position
+     (width:220px, flex-shrink:0) instead of independent viewport math,
+     which is what removes the overlap risk. top:56px matches .rp-shell's
+     own padding-top, so the sidebar's own top edge lines up exactly
+     with the header band's top edge (the highest point on the page).
+     z-index sits above .rp-toc-mobile's own 5 for when a passing band's
+     own content/background would otherwise paint over it mid-scroll. */
   .rp-toc-desktop {
-    display: flex; flex-direction: column; gap: 14px;
-    position: fixed; top: 40px; right: max(40px, calc((100vw - 1320px) / 2 + 40px));
-    width: 240px; flex-shrink: 0; z-index: 6;
-    background: var(--white); border: 2px solid var(--border); border-top: 4px solid var(--accent-alt-deep);
-    border-radius: 18px; padding: 18px; box-shadow: 0 10px 30px rgba(0,0,0,.08);
+    display: flex; flex-direction: column;
+    position: sticky; top: 56px;
+    width: 220px; flex-shrink: 0; z-index: 6;
+    background: var(--white);
+    /* White margin around the list when it passes over the yellow section;
+       a shadow, so the layout doesn't move. Invisible on white. */
+    border-radius: 4px; box-shadow: 0 0 0 14px var(--white);
+    /* template.js emits this markup (and the mobile toggle sharing its
+       function) BEFORE .rp-main in the DOM — required so the mobile
+       toggle's own position:sticky (top:0) anchors to the very top of
+       the page, not after all its content. order:1 reorders this
+       purely visually, right of .rp-main (default order:0), without
+       touching that DOM position — a plain flexbox order flip, not a
+       markup change. */
+    order: 1;
   }
-  .rp-toc-badge { display: flex; align-items: center; gap: 10px; }
-  .rp-toc-badge .label-eyebrow { font-size: 12px; font-weight: 700; color: var(--ink-faint); margin: 0 0 2px; }
-  .rp-toc-badge .label { font-family: 'Fredoka', sans-serif; font-weight: 600; font-size: 17px; color: var(--ink); line-height: 1.2; }
-  .rp-toc-badge .code { font-size: 12px; font-weight: 800; color: var(--accent-alt-deep); }
-  .rp-toc-desktop .rp-toc-title { font-weight: 800; font-size: 12px; text-transform: uppercase; letter-spacing: .03em; color: var(--ink-faint); margin: 0; border-top: 1.5px solid var(--border); padding-top: 14px; }
-  .rp-toc-desktop ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; counter-reset: rp-toc; }
-  .rp-toc-desktop ol li { counter-increment: rp-toc; }
-  .rp-toc-desktop ol a { display: flex; align-items: baseline; gap: 8px; padding: 8px; border-radius: 8px; }
-  .rp-toc-desktop ol a:hover { background: var(--card); }
-  .rp-toc-desktop ol li::before { content: counter(rp-toc) '.'; font-weight: 800; font-size: 14px; color: var(--accent-alt-deep); flex-shrink: 0; }
-  .rp-toc-desktop a { font-weight: 700; font-size: 15px; color: var(--ink-soft); text-decoration: none; }
-  .rp-toc-unlock-row {
-    display: flex; align-items: center; gap: 8px; padding: 10px 8px; border-radius: 8px;
-    background: var(--chip-yellow); font-weight: 800; font-size: 14px; color: var(--ink);
+  .rp-toc-desktop .rp-toc-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-faint); margin: 0 0 12px; white-space: nowrap; }
+  .rp-toc-desktop ol { list-style: none; margin: 0 0 20px; padding: 0; display: flex; flex-direction: column; }
+  .rp-toc-desktop ol a {
+    display: flex; align-items: center; gap: 10px; padding: 10px 8px;
+    border-left: 3px solid transparent; font-weight: 600; font-size: 14px; line-height: 1.4;
+    color: var(--ink-soft); text-decoration: none; white-space: nowrap;
   }
-  .rp-toc-cta { display: flex; flex-direction: column; gap: 8px; border-top: 1.5px solid var(--border); padding-top: 14px; }
-  .rp-toc-cta .btn-sec {
-    all: unset; box-sizing: border-box; width: 100%; text-align: center; cursor: pointer;
-    background: var(--white); border: 1.5px solid var(--border-default); color: var(--ink);
-    font-family: 'Nunito', sans-serif; font-weight: 800; font-size: 14px; padding: 12px; border-radius: 14px;
-  }
+  .rp-toc-desktop ol a span { color: var(--ink-faint); font-weight: 700; font-size: 12px; flex-shrink: 0; }
+  /* Matches .rp-band-hero's own background (var(--marigold-50)) per
+     explicit user request, instead of the neutral --card tint every
+     other hover state on this page uses. */
+  .rp-toc-desktop ol a:hover { background: var(--marigold-50); }
+  .rp-toc-note { font-size: 12px; font-weight: 500; color: var(--ink-faint); line-height: 1.6; margin: 0; }
 
   /* .rp-band-inner's base 600px cap (set above, used on mobile/tablet
      too) was the real bottleneck for "cramped" at desktop width — .rp-
@@ -563,19 +795,26 @@ h2.rp-h2 {
      instead of leaving the extra width unused as dead padding.
      Follow-up: raised again, 860 -> 1010, alongside .rp-main's 950 ->
      1100 bump (1100 - 88 = 1012 of content room).
-     Follow-up: dialed back to 810 alongside .rp-main's 1100 -> 900. */
-  .rp-band-inner { max-width: 810px; }
+     Follow-up: dialed back to 810 alongside .rp-main's 1100 -> 900.
+     Follow-up: widened again, 810 -> 900, alongside .rp-main's 900 ->
+     1000 bump (1000 - 88 of each band's own 44px/side padding = 912 of
+     content room, so 900 just about reaches it). */
+  .rp-band-inner { max-width: 900px; }
   .rp-h1 { font-size: 46px; }
-  .rp-hero-headline { font-size: 68px; }
   .rp-band.rp-band-hero { padding-top: 112px; padding-bottom: 112px; }
   .rp-hero-wave { height: 86px; }
-  .rp-hero-headline { margin-bottom: 26px; }
-  .rp-hero-type-lead { font-size: 20px; }
-  .rp-hero-type-emphasis { font-size: 38px; }
-  h2.rp-h2 { font-size: 28px; }
+  .rp-hero-type-lead { font-size: 26px; }
+  .rp-hero-type-emphasis { font-size: 58px; }
+  h2.rp-h2 { font-size: 34px; }
+  .rp-chapter-head h2.rp-h2 { font-size: 50px; }
+  .rp-section-num { width: 38px; height: 38px; font-size: 17px; }
   .rp-feature-grid { grid-template-columns: 1fr 1fr; }
   .rp-plain-grid { grid-template-columns: 1fr 1fr; }
   .rp-band { margin: 0 0 20px; padding: 44px 44px 58px; border-radius: 28px; clip-path: none !important; }
+  /* --shift: half of the sidebar's 220px + 32px gap. Shared links have no
+     sidebar, so there it is half of whatever .rp-main's 988px cap leaves. */
+  .rp-band.rp-band-wave { --wave: 120px; --shift: 126px; padding-top: calc(var(--wave) + 28px); padding-bottom: calc(var(--wave) + 36px); }
+  .rp-shell:not(:has(.rp-toc-desktop)) .rp-band-wave { --shift: max(0px, (min(100vw, 1320px) - 1068px) / 2); }
   .rp-band:first-of-type { padding-top: 44px; }
   .rp-band.rp-band-hero:first-of-type { padding-top: 112px; }
   .rp-offer-grid { flex-direction: row; }
@@ -588,7 +827,25 @@ h2.rp-h2 {
 }
 `;
 
+const FONT_LINK_ID = 'rp-results-font-inter';
+
+// Inter isn't in index.html's Google Fonts <link> (that file is never
+// edited by this task — see the "never touch index.html" rule elsewhere
+// in this folder's comments), so it's loaded the same way this file
+// already injects its own <style> tag: a runtime side effect, not a
+// static-file edit. Weights cover every place .rp-root's new Inter base
+// font actually renders at a non-default weight (400/500/600/700).
+function injectResultsFonts() {
+  if (document.getElementById(FONT_LINK_ID)) return;
+  const link = document.createElement('link');
+  link.id = FONT_LINK_ID;
+  link.rel = 'stylesheet';
+  link.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap';
+  document.head.appendChild(link);
+}
+
 export function injectResultsStyles() {
+  injectResultsFonts();
   if (document.getElementById(STYLE_ID)) return;
   const tag = document.createElement('style');
   tag.id = STYLE_ID;

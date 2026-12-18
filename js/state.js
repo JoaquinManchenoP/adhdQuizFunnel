@@ -16,8 +16,12 @@
    values are also expected to be changed only via `setAnswer()`.
    ============================================================ */
 
-/* ---------------- QUESTION DATA (22-item set) ---------------- */
-export const QUESTIONS = [
+/* ---------------- QUESTION DATA ----------------
+   CORE_QUESTIONS (22) are the ADHD self-check: every score, percentage,
+   subtype and pattern comes from these alone. TRAIT_QUESTIONS (12) are
+   asked afterwards and feed ONLY the 12 character traits on the results
+   page (buildTraitScores() below), never the ADHD result. */
+const CORE_QUESTIONS = [
   { text: "How often do you start something, then never actually finish it?", domain: "A" },
   { text: "How often do you just forget things you meant to do?", domain: "A" },
   { text: "How often do you put off starting things that require focus or mental effort?", domain: "A" },
@@ -41,6 +45,25 @@ export const QUESTIONS = [
   { text: "Are you harder on yourself than you'd ever be on anyone else?", domain: "C", options: ["No", "Yes"] },
   { text: "How often do bills or payments slip through the cracks?", domain: "C" },
 ];
+// One per character trait; `trait` matches the `key` of each entry in
+// js/screens/results/data/*.js's areas.traits12. A higher answer always
+// means more of that trait.
+const TRAIT_QUESTIONS = [
+  { text: "How often is it hard to pull yourself away from something you're really into?", trait: "hyperfocus" },
+  { text: "How often do you look up one small thing and end up down a rabbit hole?", trait: "curiosity" },
+  { text: "How often do you connect ideas other people don't see as related?", trait: "creative" },
+  { text: "How often do you only get going once something is interesting or urgent?", trait: "interest" },
+  { text: "How often does a small bit of criticism stay with you for hours?", trait: "sensitivity" },
+  { text: "When you mess something up, how often are you kind to yourself about it?", trait: "selfCompassion" },
+  { text: "After a bad week, how often do you bounce back quickly?", trait: "resilience" },
+  { text: "How often do you work hard to look like you have it all together?", trait: "masking" },
+  { text: "How often can you handle noise, messages and tasks all at once without shutting down?", trait: "overwhelm" },
+  { text: "How often is your mind racing, even when you look calm?", trait: "innerRestlessness" },
+  { text: "How often do you need lists, alarms or routines to keep your day on track?", trait: "structure" },
+  { text: "How often do you get the big idea right away but miss the details?", trait: "bigPicture" },
+];
+// Core first: scoring below addresses core questions by index (0-21).
+export const QUESTIONS = [...CORE_QUESTIONS, ...TRAIT_QUESTIONS];
 
 export const OPTIONS = ["Never", "Rarely", "Sometimes", "Often", "Very Often"];
 export const PART_A_COUNT = 6;
@@ -85,6 +108,11 @@ export function restore() {
     if (saved.selectedDiagnosis !== undefined) selectedDiagnosis = saved.selectedDiagnosis;
     // Guards against a stale save from a previous version of QUESTIONS.
     if (Array.isArray(saved.answers) && saved.answers.length === QUESTIONS.length) answers = saved.answers;
+    // Saved mid-quiz before the trait questions existed: keep the core
+    // answers (unchanged, same order) and leave the new ones blank.
+    else if (Array.isArray(saved.answers) && saved.answers.length === CORE_QUESTIONS.length) {
+      answers = [...saved.answers, ...TRAIT_QUESTIONS.map(() => null)];
+    }
     if (saved.submittedEmail !== undefined) submittedEmail = saved.submittedEmail;
     // 'breather' and 'calculating' are transient, self-advancing screens —
     // their own auto-advance timers live in the selectAnswer() call that
@@ -113,6 +141,16 @@ export function setSubmittedEmail(e) { submittedEmail = e; save(); }
 export function setAnswer(index, value) { answers[index] = value; save(); }
 
 /* ---------------- Scoring ---------------- */
+function coreScore() { return answers.slice(0, CORE_QUESTIONS.length).reduce((s, v) => s + (v ?? 0), 0); }
+// { traitKey: 0-100 }, leaving out any trait whose question wasn't answered.
+export function buildTraitScores() {
+  const scores = {};
+  TRAIT_QUESTIONS.forEach((q, i) => {
+    const a = answers[CORE_QUESTIONS.length + i];
+    if (typeof a === 'number') scores[q.trait] = Math.round((a / (OPTIONS.length - 1)) * 100);
+  });
+  return scores;
+}
 export function partAScore() { return answers.slice(0, PART_A_COUNT).reduce((s, v) => s + (v ?? 0), 0); }
 export function partABand(percent) {
   if (percent < 15) return { label: "Low signs of ADHD related traits", cls: "low", copy: "Few ADHD related patterns showed up in your answers." };
@@ -133,8 +171,8 @@ export function fullScoring() {
   let subtype = "Combined";
   if (diff > 15) subtype = "Inattentive leaning";
   else if (diff < -15) subtype = "Hyperactive Impulsive leaning";
-  const totalMax = QUESTIONS.reduce((s, q) => s + ((q.options ? q.options.length : OPTIONS.length) - 1), 0);
-  return { inattentive, hyperImpulsive, inattentivePct, hyperImpulsivePct, subtype, totalScore: answers.reduce((s,v) => s + (v ?? 0), 0), totalMax };
+  const totalMax = CORE_QUESTIONS.reduce((s, q) => s + ((q.options ? q.options.length : OPTIONS.length) - 1), 0);
+  return { inattentive, hyperImpulsive, inattentivePct, hyperImpulsivePct, subtype, totalScore: coreScore(), totalMax };
 }
 
 /* ---------------- Full results report (v1) ----------------
@@ -181,7 +219,7 @@ function domainReport(idxs, label) {
 }
 
 /* ---------------- Pattern scoring (5-pattern breakdown) ----------------
-   Tags each of the 22 questions to exactly one of five executive-function
+   Tags each of the 22 core questions to exactly one of five executive-function
    -linked patterns (independent of the inattentive/hyperactive-impulsive/
    associated domains above, which stay untouched). Powers instantResult's
    new pre-email pattern indicator and rides along inside
@@ -260,6 +298,8 @@ export function devForceType(typeKey) {
   const hyperactiveIdx = PATTERN_MAP.impulsivity;
   if (typeKey === 'low') { setGroup(allIdx, 0.05); return; }
   setGroup(allIdx, 0.6);
+  // Spread the trait answers so the gauges don't all preview the same.
+  TRAIT_QUESTIONS.forEach((_, i) => setAnswer(CORE_QUESTIONS.length + i, (i * 3 + 4) % OPTIONS.length));
   // 0.45 (not near-zero) for the "losing" group — enough of a gap below
   // the "winning" group's 1.0 to decide the comparison, but still high
   // enough that dropping 12-16 of 22 answers to it doesn't drag overall%
@@ -281,7 +321,7 @@ export function overallLevel(pct) {
 export function buildResultsReport() {
   const inattentiveIdx = [0,1,2,6,8,9,10,11];
   const hyperImpulsiveIdx = [3,4,5,7];
-  // Domain C (10 of 22 questions: emotional regulation, time blindness,
+  // Domain C (10 of the 22 core questions: emotional regulation, time blindness,
   // people-pleasing, perfectionism-leaning items) previously had no
   // scoring output at all — surfaced here as its own "associated
   // patterns" bucket rather than silently folded into A or B, since it's
@@ -298,8 +338,8 @@ export function buildResultsReport() {
   if (diff > 15) subtype = "Inattentive leaning";
   else if (diff < -15) subtype = "Hyperactive Impulsive leaning";
 
-  const totalScore = answers.reduce((s, v) => s + (v ?? 0), 0);
-  const totalMax = QUESTIONS.reduce((s, q) => s + ((q.options ? q.options.length : OPTIONS.length) - 1), 0);
+  const totalScore = coreScore();
+  const totalMax = CORE_QUESTIONS.reduce((s, q) => s + ((q.options ? q.options.length : OPTIONS.length) - 1), 0);
   const totalPct = totalMax ? Math.round((totalScore / totalMax) * 100) : 0;
 
   return {
@@ -311,5 +351,7 @@ export function buildResultsReport() {
     // Existing fields above are untouched, so nothing already reading
     // this report breaks from gaining a `pattern` key.
     pattern: buildPatternReport(),
+    // Also additive: the 12 character traits, from their own questions.
+    traits: buildTraitScores(),
   };
 }

@@ -205,8 +205,10 @@ function selectAnswer(i) {
       }, 8000);
       return;
     }
-    if (answeredCount % 4 === 0) {
-      State.setBreatherIndex((answeredCount / 4 - 1) % BREATHERS.length);
+    // Every 6 questions: 5 breathers over 34 questions, so the last one
+    // ("Almost through") lands with 4 to go.
+    if (answeredCount % 6 === 0) {
+      State.setBreatherIndex((answeredCount / 6 - 1) % BREATHERS.length);
       State.setScreen('breather');
       render();
       setTimeout(() => animateBreatherTimer(), 60);
