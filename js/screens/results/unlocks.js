@@ -50,6 +50,11 @@ function covers(owned, product) {
 export function ownsProduct(product) {
   return getPurchases().some((p) => covers(p.product, product));
 }
+// Has this person bought anything at all? Until they have, the page shows
+// no upgrade windows inside the sections, only the closing offer.
+export function ownsAnyProduct() {
+  return getPurchases().length > 0;
+}
 
 /* ---------------- Dev overrides ---------------- */
 // 'locked' | 'unlocked' | null (no override)

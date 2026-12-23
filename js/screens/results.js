@@ -26,7 +26,7 @@
 
 import * as State from '../state.js';
 import { renderLegacyResults } from './results/legacy.js';
-import { renderTypeResultsPage, logResultEvent, buildResultUrl, isSharedModeUrl } from './results/template.js';
+import { renderTypeResultsPage, logResultEvent, isSharedModeUrl } from './results/template.js';
 import { renderLowScoreResults } from './results/lowScore.js';
 import { injectResultsStyles } from './results/styles.js';
 import {
@@ -96,7 +96,7 @@ export function renderResults(state) {
   return html || renderLegacyResults(state);
 }
 
-/* ---------------- Save / share / unlock stubs ----------------
+/* ---------------- Unlock stub ----------------
    Results-page-scoped globals, same pattern js/main.js already uses
    for its own inline onclick="" handlers — kept here instead of there
    so main.js (shared/global) never needs to know this page's buttons
@@ -104,26 +104,6 @@ export function renderResults(state) {
 window.rpUnlock = function rpUnlock(product, resultId) {
   logResultEvent('result_unlock_clicked', { product, result_id: resultId });
   console.info(`[results] "${product}" unlock tapped — payment integration not built yet (see report).`);
-};
-window.rpEmailResults = function rpEmailResults(resultId) {
-  logResultEvent('result_email_requested', { result_id: resultId });
-  console.info('[results] "Email me my results" tapped — email-platform integration not built yet (see report).');
-};
-window.rpShareResults = async function rpShareResults(resultId) {
-  const url = buildResultUrl(resultId, { shared: true });
-  logResultEvent('result_share_clicked', { result_id: resultId });
-  try {
-    if (navigator.share) {
-      await navigator.share({ title: 'My ADHD quiz results', url });
-      return;
-    }
-  } catch (e) { /* user cancelled share sheet — fall through to clipboard */ }
-  try {
-    await navigator.clipboard.writeText(url);
-    alert('Link copied — paste it anywhere to share your results.');
-  } catch (e) {
-    console.info('[results] share link:', url);
-  }
 };
 
 // Side effect, at import time (before js/main.js's own State.restore()/

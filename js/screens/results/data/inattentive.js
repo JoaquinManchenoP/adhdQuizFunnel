@@ -164,6 +164,9 @@ export const inattentiveData = {
 
   // "Your Career" section (template.js's renderAreas). User-authored copy:
   // 2 intro paragraphs, then 4 titled lists, each item {title, text}.
+  // In Career and Growth, the last 4 items of every list that has 10, except
+  // `careers`, are drafts written to match, based on published findings about
+  // adults with ADHD. Not user-authored; review before launch.
   career: {
     intro: [
       "You can spend four hours on a problem that caught your interest and four days avoiding a ten-minute form. How important something is rarely decides whether you focus on it. Interest does, or a deadline close enough to feel. When one of those is there, people are often surprised by how much you get done.",
@@ -176,6 +179,10 @@ export const inattentiveData = {
       { title: "Problem Solving", text: "A puzzle without an obvious answer wakes you up, while an easy one may barely register." },
       { title: "Clear Head in a Crunch", text: "Urgency settles the question of what to do first, so you often work best when time is short." },
       { title: "Independent Work", text: "Given a quiet space and an interesting problem, you need little company to make progress." },
+      { title: "Dry Humor", text: "A well-timed remark from you can take the weight off a long, tense day." },
+      { title: "Readiness to Help", text: "When a colleague gets stuck, their problem can be easier to focus on than your own list." },
+      { title: "Big-Picture View", text: "You often see how the pieces fit together before the details are settled." },
+      { title: "Resourcefulness", text: "After years of working around your own attention, you're good at finding another way in." },
     ],
     weaknesses: [
       { title: "Trouble Getting Started", text: "You can know exactly what to do, want it finished and still not begin." },
@@ -184,6 +191,10 @@ export const inattentiveData = {
       { title: "Unfinished Projects", text: "The start is exciting and the last ten percent rarely is, so good work can stall near the end." },
       { title: "Slow Recovery From Interruptions", text: "One quick question can cost you far more time than it took to answer." },
       { title: "Social Fatigue", text: "Following group conversations takes effort, and you may drift off or go quiet before they end." },
+      { title: "Forgotten Instructions", text: "Something agreed in the hallway can be gone before you're back at your desk." },
+      { title: "Unclear Priorities", text: "When every task looks equally important, you may start with the easiest or the loudest." },
+      { title: "Juggling Projects", text: "With several things open at once, one of them tends to slip out of sight." },
+      { title: "Uneven Output", text: "A brilliant Tuesday can be followed by a Wednesday where very little moves." },
     ],
     careers: [
       { title: "Software Developer", text: "Solve contained problems and find out within seconds whether your idea worked." },
@@ -204,6 +215,10 @@ export const inattentiveData = {
       { title: "Written Instructions", text: "Tasks on paper or a screen stay put, so you don't have to carry them in your head." },
       { title: "Protected Quiet Time", text: "Long stretches without calls or messages give your focus time to build." },
       { title: "Freedom With Structure", text: "You like choosing how to do the work, as long as someone else helps define what and when." },
+      { title: "Regular Check-Ins", text: "A short weekly talk about what matters most keeps your effort pointed the right way." },
+      { title: "Varied Tasks", text: "Moving between a few kinds of work keeps a long week from going flat." },
+      { title: "Flexible Hours", text: "You do better when demanding work can wait for the hours you're most alert." },
+      { title: "One Thing at a Time", text: "Finishing a task before the next one arrives suits you better than juggling five." },
     ],
   },
 
@@ -226,11 +241,17 @@ export const inattentiveData = {
           { title: "Rich Inner World", text: "A long train ride with nothing to do rarely feels empty, because your thoughts keep you company." },
           { title: "Quiet Noticing", text: "You may miss the instructions and still catch the change in someone's voice." },
           { title: "Willingness to Begin Again", text: "You've restarted enough habits to know that a lapse doesn't have to be the end." },
+          { title: "Sense of Humor", text: "You can turn the phone you lost in the fridge into a story worth telling." },
+          { title: "Empathy", text: "Knowing how it feels to struggle quietly can make you gentle with others who do." },
+          { title: "Playful Imagination", text: "You can picture ten versions of a plan before anyone has agreed on the first." },
+          { title: "Spontaneity", text: "A sudden change of plan can feel like an open door rather than a problem." },
         ],
       },
       {
         heading: "Your Weaknesses",
         icon: "warn",
+        locked_free: 4,
+        locked_copy: "Get your personal profile to see {n} more weaknesses.",
         items: [
           { title: "Trouble Starting", text: "A five-minute task can sit on your list for three weeks, growing heavier each day." },
           { title: "Slipping Details", text: "Keys, names and appointments vanish when nothing in front of you brings them back to mind." },
@@ -238,11 +259,17 @@ export const inattentiveData = {
           { title: "Fading Interest", text: "Once something stops being new, continuing takes far more effort than starting did." },
           { title: "Misjudging Time", text: "You have ten minutes before leaving, start one quick thing and end up running late." },
           { title: "Harsh Self-Talk", text: "After years of hearing \"just focus,\" you may call yourself lazy when you're actually stuck." },
+          { title: "Lingering Feelings", text: "A small disappointment in the morning can still color the whole evening." },
+          { title: "Growing Piles", text: "Things stay out on the table because putting them away can mean forgetting they exist." },
+          { title: "Late Nights", text: "Your mind often wakes up just as the day ends, and sleep gets pushed back again." },
+          { title: "Saying Yes Too Soon", text: "You agree because it sounds interesting, then remember everything else you promised." },
         ],
       },
       {
         heading: "What Energizes You",
         icon: "energy",
+        locked_card: false, // blurred, but no unlock card: Growth keeps two cards (weaknesses, What Drains You)
+        locked_copy: "Get your personal profile to see {n} things that give you energy.",
         items: [
           { title: "New Interests", text: "The first days with a fresh subject bring a focus that feels almost effortless." },
           { title: "Unhurried Time Alone", text: "An afternoon without plans lets your thoughts wander and settle at their own pace." },
@@ -250,11 +277,16 @@ export const inattentiveData = {
           { title: "Gentle Company", text: "Someone working quietly beside you can make a dreaded task feel possible." },
           { title: "Movement", text: "A walk often loosens the idea that wouldn't come while you sat at your desk." },
           { title: "Meaningful Conversation", text: "One person and a subject you both love can hold your attention for hours." },
+          { title: "Music", text: "The right playlist can carry you through the dishes, the laundry and a dull email." },
+          { title: "A Change of Scene", text: "A café table or a different room can wake up a task that had gone stale." },
+          { title: "Making Things", text: "Cooking, drawing or fixing something gives your thoughts a place to land." },
+          { title: "A Good Night's Sleep", text: "After proper rest, the same list looks shorter and starting feels lighter." },
         ],
       },
       {
         heading: "What Drains You",
         icon: "drain",
+        locked_copy: "Get your personal profile to see {n} things that wear you out.",
         items: [
           { title: "Life Admin", text: "Forms, bills and appointments ask for many small steps and give little back." },
           { title: "Constant Interruptions", text: "Each time you're pulled away, you have to find your place all over again." },
@@ -262,119 +294,134 @@ export const inattentiveData = {
           { title: "Background Noise", text: "A nearby conversation can be as loud in your mind as the one you're in." },
           { title: "Too Many Choices", text: "When everything seems equally urgent, you can spend the evening deciding and do none of it." },
           { title: "Looking Attentive", text: "Holding eye contact and nodding on cue can take the energy you needed for listening." },
+          { title: "Repetition", text: "Doing the same small thing over and over can tire you more than something hard." },
+          { title: "Waiting Around", text: "An appointment at three can take over the day, because nothing else feels safe to start." },
+          { title: "Criticism", text: "One careless comment can replay for hours and take the afternoon with it." },
+          { title: "Seeming Organized", text: "Holding everything together in front of others can leave little of you for the evening." },
         ],
       },
     ],
   },
 
-  type_guide: {
-    // Section id "type" — heading "What is the inattentive type of ADHD?"
-    hook: "Inattentive ADHD is about what's missing. Focus, memory, follow-through. It is not about hyperactivity.",
-    body: [
-      "The DSM-5 lists 9 signs of inattention. You need at least 6: missing details, losing focus, not listening, not finishing tasks, poor organization, avoiding hard tasks, losing things, getting distracted, forgetting things. Hyperactivity isn't part of it.",
-      "Hyperactive-impulsive ADHD is about acting before thinking. Inattentive ADHD is about losing track of what you're doing. Combined type is both.",
-    ],
-    list_items: [
-      "You start a task focused, then lose the thread halfway through",
-      "You were listening. You just didn't retain it",
-      "You finish work late because you lost track of time, not because you put it off",
-    ],
-    locked_first_line: "This is the type that gets missed the most.",
-  },
-
-  special: {
-    // Fixed per spec for this type (table's §4 row 5, inattentive column).
-    heading: "Why you were overlooked",
-    hook: "It's quiet. There's no behavior problem to notice.",
-    body: [
-      "Doctors and teachers were trained to spot disruption, like a kid who can't sit still. Inattentive symptoms don't look like that. A kid staring out the window just looks bored. Boys get diagnosed 2 to 3 times more than girls, partly because girls present as inattentive more often.",
-    ],
-    locked_first_line: "What got you overlooked as a kid is still costing you now.",
-  },
-
-  work: {
-    // hook + strengths/challenges: verbatim from the reference file's
-    // #career section (its 2 intro paragraphs, then its "Your
-    // Strengths"/"Your Weaknesses" cards — title+paragraph combined per
-    // item since this schema's arrays are flat strings, no title field).
-    hook: "At work, clear expectations can make a considerable difference. You may find it easier to make progress when you know what matters most, what a finished task should look like, and when it is due. Broad instructions and constantly changing priorities can leave you spending more time deciding what to do than doing it. Your career choices should reflect your interests and skills. Inattentive ADHD does not point to one ideal profession. A role that suits you will also need working conditions that help you manage attention, deadlines, and routine responsibilities.",
-    strengths: [
-      "Knowledge in Your Interests: Subjects that hold your attention may lead you to develop valuable knowledge. Look for opportunities to apply what you already enjoy learning.",
-      "Awareness of Helpful Conditions: Knowing when and where you work well can help you plan demanding tasks more effectively.",
-      "Practical Experience: Methods you have developed to manage your own difficulties may also help you simplify confusing tasks or processes.",
-      "Clear Communication: Explaining what you need can prevent avoidable mistakes. Asking for written priorities or an example of the expected result gives everyone a clearer starting point.",
-    ],
-    challenges: [
-      "Routine Administration: Forms, expenses, and email can pile up while more engaging work holds your attention. Give these tasks a regular place in your schedule.",
-      "Unclear Assignments: A large task without defined steps can be difficult to begin. Agree on the first milestone before starting.",
-      "Frequent Interruptions: Each interruption can make it harder to return to your original task. Leave yourself a brief note about what comes next.",
-      "Final Details: You may complete the main work and overlook the last check or submission. Include those steps in your task list.",
-      "Taking On Too Much: Several interesting projects can quickly become competing demands. Check your existing commitments before accepting another.",
-    ],
-    locked_first_line: "A job title tells you less than a clear picture of an ordinary working day.",
-  },
-
-  daily: {
-    // hook + strengths/challenges: verbatim from the reference file's
-    // #growth section (its 2 intro paragraphs, then its first
-    // comparison's "Your Strengths"/"Your Weaknesses" cards).
-    hook: "Personal growth starts with understanding where your effort is going. You may spend considerable energy remembering tasks, recovering from distractions, or worrying about unfinished work. Noticing these patterns helps you choose a specific problem to address. Small changes are easier to assess and adjust. Try one reminder, one clearer routine, or one simpler way to begin a recurring task. Keep what helps and change what adds unnecessary work.",
-    strengths: [
-      "Knowing Yourself: Recognize the situations in which you need more time, clearer information, or fewer distractions.",
-      "Asking for Support: Describe the difficulty clearly enough that someone can help with the actual problem.",
-      "Setting Realistic Goals: Plan around the time and energy you have available.",
-      "Noticing Progress: Look for improvements in daily life, such as fewer missed appointments or less time spent finding things.",
-      "Returning After a Disruption: Make it easy to restart a useful habit after a difficult day.",
-    ],
-    challenges: [
-      "Changing Everything at Once: Several new routines can become another set of responsibilities. Begin with the change most likely to help.",
-      "Waiting for Motivation: A task may remain important even when it feels uninteresting. Prepare a small starting step in advance.",
-      "Making Plans Too Complicated: A detailed system is only useful if you can keep using it.",
-      "Judging Yourself by One Day: An unusually productive or difficult day gives you only part of the picture.",
-      "Avoiding an Overdue Task: The longer a task waits, the harder it may feel to face. Start by checking what is still needed.",
-    ],
-    locked_first_line: "Systems fix this faster than willpower does.",
-  },
-
+  // "Your Relationships" section (Section Four). User-authored copy, same shape as `growth`.
   relationships: {
-    // hook + strengths/challenges: verbatim from the reference file's
-    // #relationships section (its 2 intro paragraphs, then its first
-    // comparison's "Your Strengths"/"Your Weaknesses" cards).
-    hook: "Inattentive ADHD can affect how you listen, remember plans, and keep in touch. You may care about someone and still forget to reply or lose track of a conversation. Other people may see the missed message or forgotten detail without seeing the effort behind it. Clear communication helps both of you understand what is happening. Explain the difficulties you notice, ask what the other person needs, and agree on practical ways to manage shared responsibilities. Understanding the reason for a problem is most useful when it leads to a workable change.",
-    strengths: [
-      "Honesty About Your Needs: Explaining when you are distracted or overwhelmed helps others understand your behavior.",
-      "Interest in Shared Activities: Spending time doing something you both enjoy gives you a natural way to connect.",
-      "Willingness to Repair Mistakes: Acknowledging a missed commitment and taking action can help rebuild trust.",
-      "Attention to What Works: Remember the habits that help you stay connected and make them easier to repeat.",
+    intro: [
+      "You can remember the song that was playing the night you met someone and still forget their birthday. With the people you love, your attention works the way it does everywhere else. When you're together and the conversation is good, you're fully there: curious, warm and often very funny. When life gets busy, they can slip out of view. They don't matter less. Nothing in front of you is bringing them back to mind.",
+      "From the outside, this can look like you don't care. A friend sees the message you read and never answered. A partner notices you drifting while they tell you about their day. Inside, you're often carrying a quiet guilt about every reply you owe, and the longer one waits, the harder it is to send. The people who understand this tend to become the people you keep for life.",
     ],
-    challenges: [
-      "Forgotten Replies: You may read a message, intend to answer, and then forget. A reminder can help you return to it.",
-      "Missed Details: You may lose part of a conversation while thinking about something that was said earlier. Ask for clarification when you need it.",
-      "Uneven Attention: Being absorbed in another activity can make you seem unavailable. Agree on times when you can give the conversation your attention.",
-      "Unclear Responsibilities: A general plan to help more can leave both people frustrated. Decide who will do what and when.",
-      "Avoiding Difficult Conversations: Worry about disappointing someone may lead you to delay speaking. Bringing up the problem earlier gives you more room to solve it.",
+    lists: [
+      {
+        heading: "Your Strengths",
+        icon: "ok",
+        items: [
+          { title: "Full Presence", text: "When someone says something that catches you, you listen so closely that they feel truly heard." },
+          { title: "Loyalty", text: "Once someone has earned your trust, you stay, even through years of patchy contact." },
+          { title: "Fresh Ideas", text: "You'd rather try the new place across town than repeat the same Friday night again." },
+          { title: "Acceptance", text: "Having been misread yourself, you rarely judge other people for their quirks." },
+          { title: "Deep Conversations", text: "One person and one good subject can keep you talking until the café closes." },
+          { title: "Picking Up Where You Left Off", text: "Months can pass and you'll slip back into a friendship as if no time has gone by." },
+          { title: "Warm Humour", text: "You can lighten someone's bad day without making light of it." },
+          { title: "Noticing Moods", text: "You may miss the plan but still catch the moment someone's tone changes." },
+          { title: "Generous Help", text: "When a friend is in trouble, their problem gets your full attention." },
+          { title: "Openness", text: "Once you understand your own brain, you can talk about it honestly, which invites others to be honest too." },
+        ],
+      },
+      {
+        heading: "Your Weaknesses",
+        icon: "warn",
+        locked_free: 2,
+        locked_copy: "Get your personal profile to see {n} more weaknesses.",
+        items: [
+          { title: "Unsent Replies", text: "You answer the message in your head, then find it a week later, still waiting." },
+          { title: "Drifting While Listening", text: "You're nodding along and realise the last few sentences have gone." },
+          { title: "Forgotten Dates", text: "Birthdays and anniversaries pass unnoticed unless a reminder catches them first." },
+          { title: "Clutter in Shared Spaces", text: "A partner can feel they're always tidying up after you, even though you never meant it that way." },
+          { title: "Out of Sight, Out of Mind", text: "Friends who aren't in front of you can fade from view, however much you love them." },
+          { title: "Running Late", text: "Being ten minutes behind becomes the thing people expect from you, and that stings." },
+          { title: "Uneven Attention", text: "A partner can feel like the centre of your world one week and an afterthought the next." },
+          { title: "Avoiding Hard Talks", text: "Difficult conversations get put off, the same way dull tasks do." },
+          { title: "Taking Comments to Heart", text: "A small remark from someone close can feel like a verdict on the whole relationship." },
+          { title: "Uneven Mental Load", text: "A partner can end up holding every date and errand, and resentment can build quietly on both sides." },
+        ],
+      },
+      {
+        heading: "What You Need From People",
+        icon: "people",
+        locked_copy: "Get your personal profile to see {n} things you need from the people around you.",
+        items: [
+          { title: "Patience With Slow Replies", text: "Knowing that silence means distraction, not distance, takes the pressure off." },
+          { title: "Direct Requests", text: "“Can you call the plumber on Thursday?” works far better than a hint." },
+          { title: "Written Plans", text: "A shared calendar or a quick text holds what a spoken plan can't." },
+          { title: "Gentle Reminders", text: "A nudge without a sigh helps you show up the way you meant to." },
+          { title: "One-to-One Time", text: "Time with just one person lets you focus on them instead of the noise." },
+          { title: "No Keeping Score", text: "Measuring love by remembered dates misses how much you actually care." },
+          { title: "Room to Recharge", text: "After a busy social day, time alone is rest, not rejection." },
+          { title: "Kind, Clear Feedback", text: "You hear criticism best when it's about the thing you did, not who you are." },
+          { title: "Doing Things Together", text: "Cooking, walking or building something side by side keeps you present more easily than sitting and talking." },
+          { title: "Someone Who Gets It", text: "A person who understands your brain doesn't take your quirks personally, and that changes everything." },
+        ],
+      },
     ],
-    locked_first_line: "Explaining this type to someone close to you fixes most of this.",
   },
 
+  // "Emotional Regulation" section (Section Five). User-authored copy, same shape as `growth`.
   emotions: {
-    hook: "This type often comes with years of being told you're not trying hard enough.",
-    list_items: [
-      "\"I'm smart enough. I just can't make myself focus.\"",
-      "\"People think I'm lazy. I'm just exhausted from trying to concentrate.\"",
-      "\"I'm always a step behind, apologizing for something I forgot.\"",
-      "\"Why can't I do the simple thing everyone else does easily?\"",
+    intro: [
+      "Inattentive ADHD is usually described as a problem with attention, but for many adults the hardest part is how their feelings behave. Emotions arrive quickly, land heavily and take longer than expected to settle. A short email from your manager can colour the whole afternoon. A friend's flat “ok” can start a long search for what you did wrong. Researchers call this emotional dysregulation. Studies find it in roughly a third to 70% of adults with ADHD, yet it still isn't part of the official diagnostic criteria.",
+      "It isn't a flaw in your character. Brain imaging research suggests two things are going on: the emotional alarm system reacts more strongly, and the control systems that would normally calm it down have to work harder. So feelings land faster, and it takes longer to step back, put them in proportion and move on. Add years of hearing “just try harder”, and many people with inattentive ADHD end up with a sharp inner critic and a strong fear of letting others down. The other side is real too. The same sensitivity makes you perceptive, compassionate and quick to understand someone else's pain.",
     ],
-    locked_first_line: "This is a real pattern. Not a flaw, and not permanent.",
-  },
-
-  assessment: {
-    // hook + body: verbatim from the reference file's #next section
-    // (its closing band quote, then its final closing paragraph).
-    hook: "Choose one difficulty that regularly affects your work, home life, or relationships. Look at when it happens, what gets in the way, and what would make the next step easier. Start with a change small enough to use on an ordinary day.",
-    body: [
-      "Your understanding becomes useful when it changes how you plan, ask for help, or respond to a problem. Over time, those decisions can make daily responsibilities easier to manage and leave more room for your interests and goals.",
+    lists: [
+      {
+        heading: "Your Strengths",
+        icon: "ok",
+        items: [
+          { title: "Deep Empathy", text: "You know what it's like to struggle quietly, so you notice when others do." },
+          { title: "Emotional Honesty", text: "Your feelings are rarely hidden, which makes you easy to trust." },
+          { title: "Infectious Enthusiasm", text: "When something delights you, the people around you feel it too." },
+          { title: "Reading the Room", text: "You often sense tension in a room before anyone says a word." },
+          { title: "Sense of Humour", text: "You can find the funny side of a hard day, which helps you and everyone around you." },
+          { title: "Kindness About Mistakes", text: "You're often far gentler about other people's slip-ups than your own." },
+          { title: "Creative Expression", text: "Strong feelings can turn into writing, music or art with real depth." },
+          { title: "Self-Knowledge", text: "Years of watching your own ups and downs give you a detailed map of your inner life." },
+          { title: "Quiet Courage", text: "You've felt overwhelmed often enough to know you can keep going while feeling it." },
+          { title: "Sense of Fairness", text: "Even a small injustice can move you to speak up." },
+        ],
+      },
+      {
+        heading: "Your Weaknesses",
+        icon: "warn",
+        locked_free: 2,
+        locked_copy: "Get your personal profile to see {n} more weaknesses.",
+        items: [
+          { title: "Rejection Sensitivity", text: "A late reply or a neutral tone can feel like proof that someone is upset with you." },
+          { title: "Slow to Settle", text: "A small disappointment in the morning can still be with you at bedtime." },
+          { title: "Harsh Inner Critic", text: "One mistake can open a list of every other mistake you've ever made." },
+          { title: "Sudden Overwhelm", text: "Too many demands at once can tip you from coping to shutting down within minutes." },
+          { title: "Quick Frustration", text: "When something won't work, irritation can arrive long before patience does." },
+          { title: "Replaying Conversations", text: "Hours later, you're still going over what you said, looking for the moment it went wrong." },
+          { title: "Fear of Disappointing People", text: "You may say yes, overwork or stay quiet just to avoid letting someone down." },
+          { title: "Shame Around Tasks", text: "The undone task stops being a task and starts to feel like a judgement on who you are." },
+          { title: "Emotional Exhaustion", text: "Holding it together in public can leave nothing for the evening." },
+          { title: "Mood Tied to Progress", text: "A productive day lifts you, and an unproductive one can drag you down with it." },
+        ],
+      },
+      {
+        heading: "What Helps You Settle",
+        icon: "settle",
+        locked_copy: "Get your personal profile to see {n} things that help you settle.",
+        items: [
+          { title: "Naming the Feeling", text: "Saying “I'm overwhelmed” out loud takes some of its power away." },
+          { title: "A Short Pause", text: "Waiting ten minutes before replying keeps a strong reaction from becoming one you regret." },
+          { title: "Movement", text: "A brisk walk can clear a feeling that thinking only made heavier." },
+          { title: "Checking the Story", text: "Asking “what else could this mean?” softens the worst-case reading." },
+          { title: "Talking It Through", text: "One trusted person can put a feeling back in proportion within minutes." },
+          { title: "Writing It Down", text: "Getting the spiral onto paper stops it looping in your head." },
+          { title: "One Next Step", text: "Shrinking an overwhelming task to a single action lowers the pressure straight away." },
+          { title: "Food and Sleep", text: "Many bad evenings are really hungry or tired ones, and treating them that way helps." },
+          { title: "Kinder Self-Talk", text: "Speaking to yourself the way you'd speak to a friend quietens the inner critic." },
+          { title: "Professional Support", text: "Therapy, coaching or treatment can teach regulation skills that are hard to build alone." },
+        ],
+      },
     ],
-    locked_first_line: "A good assessment looks at your whole life, not just today.",
   },
 };

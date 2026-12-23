@@ -20,9 +20,9 @@
    ============================================================ */
 
 import { PRICES, UNLOCK_LABELS, DISCLAIMER, BAR_COLORS, BAR_CHIP_COLORS } from './config.js';
-import { getOrCreateResultId, saveResultSnapshot, buildResultUrl, logResultEvent, isSharedModeUrl } from './storage.js';
+import { getOrCreateResultId, saveResultSnapshot, logResultEvent, isSharedModeUrl } from './storage.js';
 import { injectResultsStyles } from './styles.js';
-import { ownsProduct, isLocalDev, getDevOverride, setDevOverride } from './unlocks.js';
+import { ownsProduct, ownsAnyProduct, isLocalDev, getDevOverride, setDevOverride } from './unlocks.js';
 import { TRAIT_READINGS, TRAIT_ICONS, traitLevel, TRAIT_LEVEL_LABELS } from './data/traitReadings.js';
 
 function escapeHtml(str) {
@@ -40,32 +40,14 @@ function escapeHtml(str) {
 const AREA_LABELS = { impulsivity: 'Attention Regulation', overload: 'Working Memory', paralysis: 'Task Initiation', time: 'Time Perception', emotion: 'Mental Energy' };
 const AREA_ORDER = ['impulsivity', 'overload', 'paralysis', 'time', 'emotion'];
 
-// Centralized headings — identical across all 3 types, or a plain
-// {type}/{Type} substitution, per the build spec's §4 table. The one
-// exception, special.heading, is genuinely different wording per type
-// and lives in each type's own data file instead (see data/inattentive.js).
-// `band` picks the alternating background (a/b); `num` is the position
-// shown in the numbered badge/sidebar (only the 8 real content sections
-// get one — hero/save/offer/share don't, matching the reference's own
-// numbering, which only counts its 4 main content blocks).
-function sub(tpl, typeKey, typeLabel) {
-  return tpl.replace(/\{Type\}/g, typeLabel).replace(/\{type\}/g, typeKey);
-}
-
+// The page's sections, in order. `band` picks the background (hero / a / b);
+// `toc` + `num` put a section in the sidebar.
 const SECTION_DEFS = [
   { id: 'hero', toc: false, band: 'hero' },
   { id: 'areas', toc: true, num: 1, band: 'b', tocLabel: 'Your career', heading: 'Your Career', lockedHeading: 'How your top areas connect', product: 'personal_profile' },
-  { id: 'growth', toc: true, num: 2, band: 'a', tocLabel: 'Growth', heading: 'Growth' },
-  { id: 'save', toc: false, band: 'a', heading: 'Save your results' },
-  { id: 'type', toc: true, num: 3, band: 'a', tocLabel: 'Your type', headingTpl: 'What is the {type} type of ADHD?', lockedHeadingTpl: 'Why the {type} type is often missed', product: 'type_guide' },
-  { id: 'special', toc: true, num: 4, band: 'b', tocLabel: 'Why missed', lockedHeading: 'Going deeper', product: 'type_guide' },
-  { id: 'work', toc: true, num: 5, band: 'a', tocLabel: 'Work & study', headingTpl: 'How the {type} type shows up at work and study', lockedHeading: 'What helps at work', product: 'type_guide' },
-  { id: 'daily', toc: true, num: 6, band: 'b', tocLabel: 'Daily life', heading: 'How it affects daily life, time and money', lockedHeading: 'What helps day to day', product: 'type_guide' },
-  { id: 'relationships', toc: true, num: 7, band: 'a', tocLabel: 'Relationships', heading: 'How it affects relationships', lockedHeading: 'Relationship pitfalls and how to explain it', product: 'type_guide' },
-  { id: 'emotions', toc: true, num: 8, band: 'b', tocLabel: 'Emotions', heading: 'How it affects emotions and self-image', lockedHeading: 'What helps when it hits', product: 'type_guide' },
-  { id: 'assessment', toc: true, num: 9, band: 'a', tocLabel: 'Assessment', heading: 'Should you get assessed for ADHD?', lockedHeading: 'Prepare for your assessment', product: 'assessment_prep' },
-  { id: 'offer', toc: false, band: 'offer', heading: 'Unlock your full results' },
-  { id: 'share', toc: false, band: 'b', heading: 'Save or share your results' },
+  { id: 'growth', toc: true, num: 2, band: 'a', tocLabel: 'Growth', heading: 'Growth', product: 'personal_profile' },
+  { id: 'relationships', toc: true, num: 3, band: 'b', tocLabel: 'Relationships', heading: 'Your Relationships', product: 'personal_profile' },
+  { id: 'emotions', toc: true, num: 4, band: 'a', tocLabel: 'Emotions', heading: 'Emotional Regulation', product: 'personal_profile' },
 ];
 
 // Disabled for now, per explicit user request — every call site except
@@ -94,11 +76,6 @@ function chapterHead(id, label, title) {
   return `<div class="rp-section-head rp-chapter-head" id="${id}"><h2 class="rp-h2"><span class="rp-chapter-label">${escapeHtml(label)}</span> ${escapeHtml(title)}</h2></div>`;
 }
 
-function sectionHead(def, headingText) {
-  const num = def.num ? `<span class="rp-section-num">${def.num}</span>` : '';
-  return `<div class="rp-section-head" id="${def.id}"><h2 class="rp-h2">${num}${escapeHtml(headingText)}</h2></div>`;
-}
-
 // Rounds a 0-100 score to the middle of one of 5 zones. Everything a locked
 // chart draws goes through this, so the exact score never reaches the DOM.
 function scoreZone(score) {
@@ -110,32 +87,22 @@ const LOCK_TAG = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" st
 // Narrow: tapping opens the panel under the row (hover is off there, since
 // opening a panel moves the rows under the pointer). Click and keyboard focus
 // work everywhere. The meaning text is the data file's areas.tooltips.
-// Locked: grey bricks with a blurred rough zone and a lock tag instead of the
-// number; positions go through scoreZone so the exact score stays out of the
-// DOM.
+// Free for everyone: it has no locked version.
 const BRICK_COUNT = 24;
-function traitBricks(pct, locked) {
+function traitBricks(pct) {
   const filled = Math.round((pct / 100) * BRICK_COUNT);
-  const mid = scoreZone(pct);
-  return Array.from({ length: BRICK_COUNT }, (_, i) => {
-    if (!locked) return `<span class="rp-brick${i < filled ? ' filled' : ''}"></span>`;
-    const dist = Math.abs(((i + 0.5) / BRICK_COUNT) * 100 - mid);
-    return `<span class="rp-brick locked${dist <= 8 ? ' zone' : dist <= 14 ? ' zone-edge' : ''}"></span>`;
-  }).join('');
+  return Array.from({ length: BRICK_COUNT }, (_, i) => `<span class="rp-brick${i < filled ? ' filled' : ''}"></span>`).join('');
 }
-function traitSlider(num, name, pct, color, chipColor, tooltipText, locked) {
-  const at = locked ? scoreZone(pct) : pct;
-  const value = locked
-    ? `<span class="rp-lock-tag" role="img" aria-label="Your score is locked">${LOCK_TAG}</span>`
-    : `<span class="rp-slider-pct">${pct}%</span>`;
+function traitSlider(num, name, pct, color, chipColor, tooltipText) {
+  const value = `<span class="rp-slider-pct">${pct}%</span>`;
   const open = num === 1;
   return `
-    <button type="button" class="rp-slider-row${open ? ' active' : ''}${locked ? ' locked' : ''}" aria-expanded="${open}" aria-controls="rp-slider-panel-${num}" style="--at:${at};--c:${color};" onmouseenter="window.rpSelectTrait(this, true)" onfocus="window.rpSelectTrait(this, true)" onclick="window.rpSelectTrait(this)">
+    <button type="button" class="rp-slider-row${open ? ' active' : ''}" aria-expanded="${open}" aria-controls="rp-slider-panel-${num}" style="--at:${pct};--c:${color};" onmouseenter="window.rpSelectTrait(this, true)" onfocus="window.rpSelectTrait(this, true)" onclick="window.rpSelectTrait(this)">
       <span class="rp-slider-title">${value}<span>${escapeHtml(name)}</span></span>
-      <span class="rp-slider-track">${traitBricks(pct, locked)}</span>
+      <span class="rp-slider-track">${traitBricks(pct)}</span>
       <span class="rp-slider-ends"><span>Low</span><span>High</span></span>
     </button>
-    <div class="rp-slider-panel${open ? ' active' : ''}${locked ? ' locked' : ''}" id="rp-slider-panel-${num}" style="--c:${color};--chip:${chipColor};">
+    <div class="rp-slider-panel${open ? ' active' : ''}" id="rp-slider-panel-${num}" style="--c:${color};--chip:${chipColor};">
       <span class="rp-slider-panel-num">Trait ${num} of ${AREA_ORDER.length}</span>
       <h3 class="rp-slider-panel-title">${value}<span>${escapeHtml(name)}</span></h3>
       <div class="rp-illustration rp-slider-panel-image" aria-hidden="true">Image placeholder</div>
@@ -152,26 +119,6 @@ if (typeof window !== 'undefined') {
     row.classList.add('active');
     row.nextElementSibling.classList.add('active');
   };
-}
-
-// icon: 'ok' (green check, strengths) | 'warn' (amber "!", challenges) |
-// 'chip' (plain accent chip square, neutral signs/locked items) — see
-// styles.js's .rp-feature-icon comment for why these 3, not one style.
-const ICONS = {
-  ok: `<svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M3 8.5l3 3 7-7" stroke="#3f8f6e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
-  warn: `<svg width="3" height="11" viewBox="0 0 3 11" fill="none"><rect width="3" height="7" rx="1.5" fill="#8a6d1a"/><circle cx="1.5" cy="9.5" r="1.5" fill="#8a6d1a"/></svg>`,
-};
-function featureIcon(type) {
-  if (type === 'chip') return `<span class="rp-feature-icon chip" aria-hidden="true"></span>`;
-  return `<span class="rp-feature-icon ${type}" aria-hidden="true">${ICONS[type]}</span>`;
-}
-function featureGrid(items, icon) {
-  if (!items || !items.length) return '';
-  return `<div class="rp-feature-grid">${items.map((i) => `<div class="rp-feature-item">${featureIcon(icon)}<span>${escapeHtml(i)}</span></div>`).join('')}</div>`;
-}
-
-function listBlock(items) {
-  return featureGrid(items, 'chip');
 }
 
 // One numbered trait write-up under the areas bars: name + description,
@@ -209,62 +156,6 @@ function traitsTwelveBlock(heading, intro, items) {
     <h3 class="rp-sub-h3">${escapeHtml(heading)}</h3>
     <div class="rp-body">${(intro || []).map((p) => `<p>${escapeHtml(p)}</p>`).join('')}</div>
     ${traitNameGrid(items)}`;
-}
-
-// Plain neutral 2-column card grid (no icon, thin top-border divider) —
-// matches a reference layout the user supplied, used only for the type
-// section's list_items (renderSimpleSection below), not listBlock's
-// other callers (emotions' quoted list stays on the icon/chip style).
-function plainCardGrid(items) {
-  if (!items || !items.length) return '';
-  return `<div class="rp-plain-grid">${items.map((i) => `<div class="rp-plain-card"><span>${escapeHtml(i)}</span></div>`).join('')}</div>`;
-}
-
-function strengthsChallenges(strengths, challenges) {
-  return `
-    <h3 class="rp-sub-h3">Strengths</h3>
-    ${featureGrid(strengths, 'ok')}
-    <h3 class="rp-sub-h3">Challenges</h3>
-    ${featureGrid(challenges, 'warn')}`;
-}
-
-// Locked block: the real locked heading + its first line — required,
-// always rendered, never blurred — then the SAME feature-grid shape
-// used above, reused here with decorative placeholder items (never the
-// real locked body, which is never sent to the browser pre-purchase),
-// blurred, and ONE centered floating "Unlock now" card over the grid.
-// Blurred grid + "Unlock now" overlay disabled for now, per explicit
-// user request — only the heading + first-line teaser still renders.
-// One-point revert: restore the commented-out block below.
-function lockedBlock({ heading, firstLine }) {
-  return `
-    <div class="rp-locked">
-      <p class="rp-locked-heading">${escapeHtml(heading)}</p>
-      <p class="rp-locked-first-line">${escapeHtml(firstLine)}</p>
-    </div>`;
-  // const dataProduct = product === 'type_guide' ? `type_guide_${typeKey}` : product;
-  // const label = UNLOCK_LABELS[product];
-  // const placeholders = [
-  //   'Unlocks after purchase',
-  //   'This section unlocks once you get the full report',
-  //   'Unlocks after purchase — full detail inside',
-  //   'This part of your results is included in the full unlocked report',
-  // ];
-  // return `
-  //   <div class="rp-locked">
-  //     <p class="rp-locked-heading">${escapeHtml(heading)}</p>
-  //     <p class="rp-locked-first-line">${escapeHtml(firstLine)}</p>
-  //     <div class="rp-locked-grid">
-  //       <div aria-hidden="true">${featureGrid(placeholders, 'chip')}</div>
-  //       <div class="rp-locked-overlay">
-  //         <div class="rp-locked-lock-badge"><i data-lucide="lock" width="16" height="16" color="var(--ink)"></i></div>
-  //         <p class="rp-locked-overlay-title">Unlock now</p>
-  //         <p class="rp-locked-overlay-copy">Get the full report to see this section in full.</p>
-  //         <button type="button" class="btn primary rp-unlock-btn" data-product="${escapeHtml(dataProduct)}"
-  //           onclick="window.rpUnlock && window.rpUnlock('${escapeHtml(dataProduct)}','${escapeHtml(resultId)}')">${escapeHtml(label)}</button>
-  //       </div>
-  //     </div>
-  //   </div>`;
 }
 
 function tocHtml(typeLabel, resultId) {
@@ -308,7 +199,7 @@ function tocHtml(typeLabel, resultId) {
 // size and position. Goes last inside a `.rp-chart-panel`, below the chart.
 // No motion and no blur on the card, per explicit request. Not rendered in
 // shared mode.
-function chartGateCard(resultId) {
+function chartGateCard(resultId, copy = 'Get your personal profile to see your full results.') {
   const product = 'personal_profile';
   return `
     <div class="rp-pattern-gate-card">
@@ -321,7 +212,7 @@ function chartGateCard(resultId) {
         </svg>
       </div>
       <p class="rp-pattern-gate-title">Unlock now</p>
-      <p class="rp-pattern-gate-copy">Get your personal profile to see your full results.</p>
+      <p class="rp-pattern-gate-copy">${escapeHtml(copy)}</p>
       <button type="button" class="btn primary rp-pattern-gate-btn" onclick="window.rpUnlock && window.rpUnlock('${escapeHtml(product)}','${escapeHtml(resultId)}')">${escapeHtml(UNLOCK_LABELS[product])}</button>
     </div>`;
 }
@@ -400,6 +291,7 @@ const INTRO_WINDOWS = {
   },
 };
 function introWindow(kind, resultId) {
+  if (!ownsAnyProduct()) return ''; // first-time visitors get only the closing offer
   if (kind === 'upgrade' && ownsProduct('complete')) return '';
   const w = INTRO_WINDOWS[kind];
   return `
@@ -534,8 +426,8 @@ function traitGaugesCard(traits, scores, resultId, locked) {
 // ---- Share / Email / Compare strip under the 5 traits chart ----
 // None of these need a backend. Share and Email carry the result type plus a
 // link to the quiz itself, NOT a saved-result link: those only open on the
-// device that took the quiz (see storage.js). Scores go into the email only
-// once unlocked. Compare scrolls to the 12-trait chart.
+// device that took the quiz (see storage.js). The email includes the five
+// scores. Compare scrolls to the 12-trait chart.
 const ACTION_ICONS = {
   share: '<path d="M12 15V4M8 7.5 12 3.5l4 4M5 12v7a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-7"/>',
   email: '<path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/>',
@@ -544,10 +436,10 @@ const ACTION_ICONS = {
 function actionIcon(name) {
   return `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ACTION_ICONS[name]}</svg>`;
 }
-function resultActions({ typeLabel, pcts, resultId, locked }) {
+function resultActions({ typeLabel, pcts, resultId }) {
   const quizUrl = `${window.location.origin}${window.location.pathname}`;
   const intro = `My ADHD quiz result: ${typeLabel}.`;
-  const scores = locked ? [] : ['', ...AREA_ORDER.map((key) => `${AREA_LABELS[key]}: ${pcts[key]}%`)];
+  const scores = ['', ...AREA_ORDER.map((key) => `${AREA_LABELS[key]}: ${pcts[key]}%`)];
   const body = [intro, ...scores, '', `Take the quiz: ${quizUrl}`].join('\r\n');
   const mailto = `mailto:?subject=${encodeURIComponent('My ADHD quiz results')}&body=${encodeURIComponent(body)}`;
   return `
@@ -584,24 +476,22 @@ if (typeof window !== 'undefined') {
 // ---- Section One: Character Traits ----
 // The five-scales intro and bars, then the 12 trait gauges. Its own lockable,
 // unlocked by the personal profile (what its "Unlock now" cards sell).
-// Locked: both charts are grey with rough zones only. Unlocked: colors and
-// exact scores. Shared links get the locked bars and no gauges.
+// The bars are free: exact scores for everyone, shared links included. Only
+// the gauges lock (grey, rough zones); shared links don't get them at all.
 function sectionOne({ data, typeLabel, pcts, traitScores, resultId, shared, locked }) {
   const a = data.areas;
   const traitBars = AREA_ORDER.map((key, i) => traitSlider(
     i + 1, AREA_LABELS[key], pcts[key],
     BAR_COLORS[i % BAR_COLORS.length], BAR_CHIP_COLORS[i % BAR_CHIP_COLORS.length],
-    a.tooltips[key], locked,
+    a.tooltips[key],
   )).join('');
   return `
     ${chapterHead('character-traits', 'Section One', 'Character Traits')}
     <div class="rp-body"><p>${escapeHtml(a.hook)}</p></div>
     <div class="rp-chart-panel">
-      ${locked ? '<p class="rp-gauge-note">The highlight shows roughly where you land. Your exact scores are hidden.</p>' : ''}
       <div class="rp-sliders-card">
-      <div class="rp-sliders">${traitBars}</div>${shared ? '' : resultActions({ typeLabel, pcts, resultId, locked })}
+      <div class="rp-sliders">${traitBars}</div>${shared ? '' : resultActions({ typeLabel, pcts, resultId })}
       </div>
-      ${locked && !shared ? chartGateCard(resultId) : ''}
     </div>
     <div class="rp-body rp-after-bars">${(a.body || []).map((p) => `<p>${escapeHtml(p)}</p>`).join('')}</div>
     ${shared ? '' : traitGaugesCard(a.traits12, traitScores, resultId, locked)}`;
@@ -636,7 +526,7 @@ function renderHero(data, typeKey, typeLabel, pcts, traitScores, resultId, share
             shared,
             hasLockedCopy: !!h.locked_sections,
             renderUnlocked: () => introWithImage(h.sections) + (shared ? '' : introWindow('upgrade', resultId)),
-            renderLocked: () => introWithImage(h.locked_sections),
+            renderLocked: () => introWithImage(h.locked_sections) + (shared ? '' : introWindow('unlock', resultId)),
           })}
           ${lockable({
             key: `${typeKey}:character-traits`,
@@ -646,21 +536,6 @@ function renderHero(data, typeKey, typeLabel, pcts, traitScores, resultId, share
             renderUnlocked: () => sectionOne({ ...one, locked: false }),
             renderLocked: () => sectionOne({ ...one, locked: true }),
           })}
-        </div>
-      </div>
-    </section>`;
-}
-
-// ---- save (section 2) ----
-function renderSave(def, resultId) {
-  return `
-    <section class="${bandClass(def)}">
-      <div class="rp-band-inner">
-        <h2 class="rp-h2" style="margin-bottom:var(--space-label);">${escapeHtml(def.heading)}</h2>
-        <p class="rp-hook">Keep a link to this page, or share a read-only version with someone else.</p>
-        <div class="rp-btn-row">
-          <button type="button" class="btn primary" onclick="window.rpEmailResults && window.rpEmailResults('${escapeHtml(resultId)}')">Email me my results</button>
-          <button type="button" class="btn primary" onclick="window.rpShareResults && window.rpShareResults('${escapeHtml(resultId)}')">Share</button>
         </div>
       </div>
     </section>`;
@@ -686,145 +561,263 @@ const TITLED_ICONS = {
   ok: { bg: 'var(--chip-teal)', ink: 'var(--teal-700)', svg: '<path d="m5 12.5 4.5 4.5L19 7.5"/>' },
   warn: { bg: 'var(--chip-yellow)', ink: 'var(--marigold-800)', svg: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5h.01"/>' },
   career: { bg: 'var(--chip-blue)', ink: 'var(--blue-ink)', svg: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/>' },
+  guides: { bg: 'var(--chip-teal)', ink: 'var(--teal-700)', svg: '<path d="M12 6.5C10 5 7 4.5 3 4.5v14c4 0 7 .5 9 2 2-1.500 5-2 9-2v-14c-4 0-7 .5-9 2zM12 6.500v14"/>' },
+  prep: { bg: 'var(--chip-yellow)', ink: 'var(--marigold-800)', svg: '<rect x="5" y="4.500" width="14" height="16.500" rx="2"/><path d="M9 4.500V3h6v1.500M8.500 13l2.500 2.500 4.500-5"/>' },
+  pdf: { bg: 'var(--chip-coral)', ink: 'var(--coral-ink)', svg: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11.5v6M9.5 15l2.5 2.5 2.5-2.5"/>' },
   energy: { bg: 'var(--chip-blue)', ink: 'var(--blue-ink)', svg: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>' },
   drain: { bg: 'var(--chip-coral)', ink: 'var(--coral-ink)', svg: '<rect x="2.5" y="7" width="17" height="10" rx="2"/><path d="M22 11v2M6 10.5v3"/>' },
+  people: { bg: 'var(--chip-teal)', ink: 'var(--teal-700)', svg: '<path d="M12 20s-7-4.3-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.7-7 10-7 10z"/>' },
+  settle: { bg: 'var(--chip-blue)', ink: 'var(--blue-ink)', svg: '<path d="M3 9c2-2 4-2 6 0s4 2 6 0 4-2 6 0M3 15c2-2 4-2 6 0s4 2 6 0 4-2 6 0"/>' },
   style: { bg: 'var(--chip-coral)', ink: 'var(--coral-ink)', svg: '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>' },
 };
+function iconTile(icon) {
+  const ic = TITLED_ICONS[icon];
+  return `<span class="rp-reading-icon" style="background:${ic.bg};color:${ic.ink}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ic.svg}</svg></span>`;
+}
 function titledGrid(items, icon) {
   if (!items || !items.length) return '';
-  const ic = TITLED_ICONS[icon];
-  const mark = `<span class="rp-reading-icon" style="background:${ic.bg};color:${ic.ink}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ic.svg}</svg></span>`;
+  const mark = iconTile(icon);
   return `<div class="rp-feature-grid rp-titled-grid">${items.map((i) => `
           <div class="rp-feature-item">${mark}<div><h4 class="rp-titled-title">${escapeHtml(i.title)}</h4><p class="rp-titled-text">${escapeHtml(i.text)}</p></div></div>`).join('')}</div>`;
 }
-// The upgrade window closes the section, inside its yellow band: the same
-// introWindow('upgrade') card as under the Introduction. Not on shared links.
-function renderAreas(data, def, resultId, shared) {
+// Upgrade window closing the unlocked Career and Growth sections: tag, title,
+// one line, icon rows, arrow button. Sells the Complete bundle, so each row names
+// something that bundle really includes, and it's hidden for its owners.
+const CAREER_WINDOW_ITEMS = [
+  { icon: 'career', title: 'Work and study guide', text: 'See how your ADHD type shows up at work and what can help you through the day.' },
+  { icon: 'guides', title: 'All 3 type guides', text: 'Read about all three ADHD types, and better understand colleagues who work differently from you.' },
+  { icon: 'prep', title: 'Assessment prep', text: 'Get your thoughts in order before you talk to a professional about ADHD.' },
+  { icon: 'pdf', title: 'PDF download', text: 'Keep your full report and come back to it whenever you need it.' },
+];
+// Same bundle, minus the work guide, which belongs to Career.
+const GROWTH_WINDOW_ITEMS = CAREER_WINDOW_ITEMS.slice(1);
+// `copyHtml` is fixed markup from this file, never user data.
+function sectionWindow({ title, copyHtml, items }, resultId) {
+  if (!ownsAnyProduct() || ownsProduct('complete')) return '';
+  return `
+    <div class="rp-intro-window rp-career-window">
+      <span class="rp-intro-window-tag">Upgrade now</span>
+      <h3 class="rp-intro-window-title">${escapeHtml(title)}</h3>
+      <p class="rp-intro-window-copy">${copyHtml}</p>
+      <div class="rp-career-window-list">${items.map((i) => `
+        <div class="rp-career-window-item">${iconTile(i.icon)}<div><h4 class="rp-titled-title">${escapeHtml(i.title)}</h4><p class="rp-titled-text">${escapeHtml(i.text)}</p></div></div>`).join('')}
+      </div>
+      <button type="button" class="btn primary rp-intro-window-btn" onclick="window.rpUnlock && window.rpUnlock('complete','${escapeHtml(resultId)}')">Upgrade now <span aria-hidden="true">→</span></button>
+    </div>`;
+}
+function careerWindow(resultId) {
+  return sectionWindow({
+    title: 'Unlock Career Potential',
+    copyHtml: 'Upgrade to the <a href="#offer">Complete bundle</a> and take your career further:',
+    items: CAREER_WINDOW_ITEMS,
+  }, resultId);
+}
+function relationshipsWindow(resultId) {
+  return sectionWindow({
+    title: 'Unlock Relationship Potential',
+    copyHtml: 'Upgrade to the <strong>Complete bundle</strong> and grow closer to the people you love:',
+    items: GROWTH_WINDOW_ITEMS,
+  }, resultId);
+}
+function emotionsWindow(resultId) {
+  return sectionWindow({
+    title: 'Unlock Emotional Balance',
+    copyHtml: 'Upgrade to the <strong>Complete bundle</strong> and understand your feelings better:',
+    items: GROWTH_WINDOW_ITEMS,
+  }, resultId);
+}
+function growthWindow(resultId) {
+  return sectionWindow({
+    title: 'Unlock Growth Potential',
+    copyHtml: 'Upgrade to the <strong>Complete bundle</strong> and keep growing:',
+    items: GROWTH_WINDOW_ITEMS,
+  }, resultId);
+}
+// A locked Career or Growth list: its real heading, then blurred stand-in items with an
+// unlock card on top (no card when `copy` is null). The stand-ins are filler, so the real items are never in
+// the DOM.
+const BLURRED_ITEMS = [
+  { title: 'Lorem ipsum dolor', text: 'Consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna.' },
+  { title: 'Tempor incididunt', text: 'Quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.' },
+  { title: 'Magna aliqua', text: 'Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore.' },
+];
+function blurredList(heading, count, icon, copy, resultId) {
+  const items = Array.from({ length: count }, (_, i) => BLURRED_ITEMS[i % BLURRED_ITEMS.length]);
+  return `
+        <h3 class="rp-sub-h3">${escapeHtml(heading)}</h3>
+        <div class="rp-blurred">
+          <div class="rp-blurred-items" aria-hidden="true">${titledGrid(items, icon)}</div>
+          ${copy ? chartGateCard(resultId, copy) : ''}
+        </div>`;
+}
+// A list where only the first `free` items are readable while locked: those
+// items, then blurred stand-ins for the rest under one unlock card (no card
+// when `copy` is null). As with blurredList, the hidden items are never in
+// the DOM.
+function partialList(heading, items, icon, free, copy, resultId) {
+  const hidden = items.length - free;
+  if (hidden <= 0) return `
+        <h3 class="rp-sub-h3">${escapeHtml(heading)}</h3>
+        ${titledGrid(items, icon)}`;
+  const stand = Array.from({ length: hidden }, (_, i) => BLURRED_ITEMS[i % BLURRED_ITEMS.length]);
+  return `
+        <h3 class="rp-sub-h3">${escapeHtml(heading)}</h3>
+        <div class="rp-partial">
+          ${titledGrid(items.slice(0, free), icon)}
+          <div class="rp-blurred">
+            <div class="rp-blurred-items" aria-hidden="true">${titledGrid(stand, icon)}</div>
+            ${copy ? chartGateCard(resultId, copy.replace('{n}', hidden)) : ''}
+          </div>
+        </div>`;
+}
+// How many weaknesses stay readable in a locked section.
+const LOCKED_FREE_WEAKNESSES = 4;
+const LOCKED_WEAKNESS_COPY = 'Get your personal profile to see {n} more weaknesses.';
+
+// Lockable, unlocked by the personal profile. Strengths are free. Locked: the
+// first 4 weaknesses are readable and the rest blurred; career ideas and work
+// styles are blurred, each with an unlock card, then the same 'unlock' window
+// as the locked Introduction. Shared links get the strengths and the first 4
+// weaknesses only.
+function renderAreas(data, def, typeKey, resultId, shared) {
   const c = data.career;
-  // Data files without career copy yet keep the earlier trait write-ups.
-  const body = c ? `
-        <div class="rp-body">${(c.intro || []).map((p) => `<p>${escapeHtml(p)}</p>`).join('')}</div>
+  const head = `
+        ${chapterHead(def.id, 'Section Two', def.heading)}
+        ${SECTION_IMAGE}`;
+  const intro = c ? `
+        <div class="rp-body">${c.intro.map((p) => `<p>${escapeHtml(p)}</p>`).join('')}</div>` : '';
+  const free = c ? `
         <h3 class="rp-sub-h3">Your Strengths</h3>
         ${titledGrid(c.strengths, 'ok')}
         <h3 class="rp-sub-h3">Your Weaknesses</h3>
-        ${titledGrid(c.weaknesses, 'warn')}
+        ${titledGrid(c.weaknesses, 'warn')}` : '';
+  const freeLocked = c ? `
+        <h3 class="rp-sub-h3">Your Strengths</h3>
+        ${titledGrid(c.strengths, 'ok')}
+        ${shared ? `<h3 class="rp-sub-h3">Your Weaknesses</h3>
+        ${titledGrid(c.weaknesses.slice(0, LOCKED_FREE_WEAKNESSES), 'warn')}`
+    : partialList('Your Weaknesses', c.weaknesses, 'warn', LOCKED_FREE_WEAKNESSES, LOCKED_WEAKNESS_COPY, resultId)}` : '';
+  // Data files without career copy yet keep the earlier trait write-ups.
+  const paid = () => (c ? `
         <h3 class="rp-sub-h3">Career Ideas You Might Love</h3>
         ${titledGrid(c.careers, 'career')}
         <h3 class="rp-sub-h3">Work Styles that Suit You</h3>
         ${titledGrid(c.work_styles, 'style')}`
     : (data.areas.traits || []).map((t, i) => traitCard(i + 1, t)).join('')
-      + (data.areas.traits12 ? traitsTwelveBlock(data.areas.traits12_heading, data.areas.traits12_intro, data.areas.traits12) : '');
+      + (data.areas.traits12 ? traitsTwelveBlock(data.areas.traits12_heading, data.areas.traits12_intro, data.areas.traits12) : ''));
+  // Career Ideas is blurred with no card of its own: Career keeps two cards,
+  // on the weaknesses above and on Work Styles below.
+  const paidLocked = () => blurredList('Career Ideas You Might Love', c.careers.length, 'career', null, resultId)
+    + blurredList('Work Styles that Suit You', c.work_styles.length, 'style', `Get your personal profile to see ${c.work_styles.length} work styles that bring out your best.`, resultId)
+    + introWindow('unlock', resultId);
   return `
     <section class="${bandClass(def)} rp-band-wave">${waveEdge('top')}${waveEdge('bottom')}
       <div class="rp-band-inner">
-        ${chapterHead(def.id, 'Section Two', def.heading)}
-        ${SECTION_IMAGE}
-        ${body}
-        ${shared ? '' : introWindow('upgrade', resultId)}
+        ${lockable({
+          key: `${typeKey}:career`,
+          product: def.product,
+          shared,
+          hasLockedCopy: !!c,
+          renderUnlocked: () => head + intro + free + paid() + (shared ? '' : careerWindow(resultId)),
+          renderLocked: () => head + intro + freeLocked + (shared ? '' : paidLocked()),
+        })}
       </div>
     </section>`;
 }
 
-// ---- growth (section 2 in the numbered sequence) ----
-// White band right after the Career section's yellow one, same chapter
-// heading, image and list layout as Career. Copy: the data file's `growth`
-// ({ intro: [...], lists: [{ heading, icon, items }] }).
-function renderGrowth(data, def) {
-  const g = data.growth;
-  const intro = g && g.intro ? `<div class="rp-body">${g.intro.map((p) => `<p>${escapeHtml(p)}</p>`).join('')}</div>` : '';
-  const lists = g && g.lists ? g.lists.map((l) => `
+// ---- Growth, Relationships, Emotions ----
+// Same layout and the same locked/unlocked states as Career. Copy: the data
+// file's `growth` / `relationships` / `emotions`, each
+// { intro: [...], lists: [{ heading, icon, items, locked_copy }] }.
+// Lists with a `locked_copy` are blurred while locked; "{n}" in it becomes the
+// number of items. `locked_card: false` keeps the blur but drops that list's
+// unlock card. The others are free. `wave` gives the yellow wavy band
+// Career uses, so the sections alternate yellow and white.
+function renderListSection(copy, def, { label, key, windowHtml, wave }, resultId) {
+  const head = `
+        ${chapterHead(def.id, label, def.heading)}
+        ${SECTION_IMAGE}`;
+  const intro = copy ? `
+        <div class="rp-body">${copy.intro.map((p) => `<p>${escapeHtml(p)}</p>`).join('')}</div>` : '';
+  const lists = (locked) => (copy ? copy.lists : []).map((l) => (locked && l.locked_free != null
+    ? partialList(l.heading, l.items, l.icon, l.locked_free, l.locked_copy, resultId)
+    : locked && l.locked_copy
+    ? blurredList(l.heading, l.items.length, l.icon, l.locked_card === false ? null : l.locked_copy.replace('{n}', l.items.length), resultId)
+    : `
         <h3 class="rp-sub-h3">${escapeHtml(l.heading)}</h3>
-        ${titledGrid(l.items, l.icon)}`).join('') : '';
+        ${titledGrid(l.items, l.icon)}`)).join('');
   return `
-    <section class="${bandClass(def)}">
+    <section class="${bandClass(def)}${wave ? ' rp-band-wave">' + waveEdge('top') + waveEdge('bottom') : '">'}
       <div class="rp-band-inner">
-        ${chapterHead(def.id, 'Section Three', def.heading)}
-        ${SECTION_IMAGE}
-        ${intro}
-        ${lists}
+        ${lockable({
+          key,
+          product: def.product,
+          shared: false, // not part of shared links
+          hasLockedCopy: !!copy,
+          renderUnlocked: () => head + intro + lists(false) + (copy ? windowHtml() : ''),
+          renderLocked: () => head + intro + lists(true) + introWindow('unlock', resultId),
+        })}
       </div>
     </section>`;
 }
-
-// ---- generic hook/body/list section with a locked block ----
-function renderSimpleSection(def, sectionData, heading, typeKey, resultId) {
-  return `
-    <section class="${bandClass(def)}">
-      <div class="rp-band-inner">
-        ${sectionHead(def, heading)}
-        ${illustrationSlot(def.id)}
-        <p class="rp-hook">${escapeHtml(sectionData.hook)}</p>
-        <div class="rp-body">${(sectionData.body || []).map((p) => `<p>${escapeHtml(p)}</p>`).join('')}</div>
-        ${def.id === 'type' ? plainCardGrid(sectionData.list_items) : listBlock(sectionData.list_items)}
-        ${lockedBlock({ heading: def.lockedHeadingTpl ? sub(def.lockedHeadingTpl, typeKey, '') : def.lockedHeading, firstLine: sectionData.locked_first_line, product: def.product, typeKey, resultId })}
-      </div>
-    </section>`;
+function renderGrowth(data, def, typeKey, resultId) {
+  return renderListSection(data.growth, def, { label: 'Section Three', key: `${typeKey}:growth`, windowHtml: () => growthWindow(resultId) }, resultId);
+}
+function renderRelationships(data, def, typeKey, resultId) {
+  if (!data.relationships) return '';
+  return renderListSection(data.relationships, def, { label: 'Section Four', key: `${typeKey}:relationships`, windowHtml: () => relationshipsWindow(resultId), wave: true }, resultId);
+}
+function renderEmotions(data, def, typeKey, resultId) {
+  if (!data.emotions) return '';
+  return renderListSection(data.emotions, def, { label: 'Section Five', key: `${typeKey}:emotions`, windowHtml: () => emotionsWindow(resultId) }, resultId);
 }
 
-// ---- strengths/challenges section (work, daily, relationships) ----
-function renderTraitsSection(def, sectionData, heading, typeKey, resultId) {
+// ---- closing offer ----
+// The one upgrade banner a visitor who hasn't bought anything sees: a
+// full-width footer under the whole page, sidebar included (every window
+// inside the sections is hidden for them). Once they own any product it
+// disappears; what replaces it is still to be decided. Copy only names
+// things that are on this page.
+const FINAL_OFFER = {
+  tag: 'Your full results',
+  title: 'See the whole picture',
+  copy: "You've read the free part of your report. Unlock the rest and get everything your answers say about you, in one place.",
+  items: [
+    { title: 'Every section, in full', text: 'Career ideas, work styles, what energizes and drains you, what you need from people and what helps you settle.' },
+    { title: 'All your weaknesses', text: 'All 10 in each section, not just the first four.' },
+    { title: '12 character trait scores', text: 'Your exact score for each trait and what it means day to day.' },
+  ],
+  cta: 'Unlock my full results',
+  note: 'One-time payment',
+  fineprint: '30-day money-back guarantee if you are not satisfied.',
+};
+function renderFinalOffer(resultId) {
+  if (ownsAnyProduct()) return '';
+  const o = FINAL_OFFER;
+  const product = 'personal_profile';
   return `
-    <section class="${bandClass(def)}">
-      <div class="rp-band-inner">
-        ${sectionHead(def, heading)}
-        ${illustrationSlot(def.id)}
-        <p class="rp-hook">${escapeHtml(sectionData.hook)}</p>
-        ${strengthsChallenges(sectionData.strengths, sectionData.challenges)}
-        ${lockedBlock({ heading: def.lockedHeading, firstLine: sectionData.locked_first_line, product: def.product, typeKey, resultId })}
-      </div>
-    </section>`;
-}
-
-// ---- offer block (closing banner) ----
-function renderOffer(def, typeKey, typeLabel, resultId) {
-  const typeGuideProduct = `type_guide_${typeKey}`;
-  return `
-    <section class="${bandClass(def)}">
-      <div class="rp-band-inner rp-offer-banner">
-        <h2 class="rp-h2" style="margin-bottom:var(--space-label);">${escapeHtml(def.heading)}</h2>
-        <p class="rp-hook">Pick one type guide, all three, or everything including your personal profile and assessment prep.</p>
-        <div class="rp-offer-grid">
-          <div class="rp-offer-card">
-            <span class="rp-offer-name">One type guide</span>
-            <span class="rp-offer-price">€${PRICES.type_guide}</span>
-            <ul class="rp-offer-includes"><li>This type's locked sections</li></ul>
-            <button type="button" class="btn primary" data-product="${escapeHtml(typeGuideProduct)}" onclick="window.rpUnlock && window.rpUnlock('${escapeHtml(typeGuideProduct)}','${escapeHtml(resultId)}')">Unlock · €${PRICES.type_guide}</button>
+    <footer class="rp-offer-footer" id="offer">
+      <svg class="rp-offer-footer-wave" viewBox="0 0 1440 90" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0 40C220 4 470 6 720 38C970 70 1220 74 1440 34V90H0Z" fill="var(--marigold-300)"/>
+        <path d="M0 56C240 20 480 24 730 52C980 80 1230 84 1440 50V90H0Z" fill="var(--marigold-100)"/>
+      </svg>
+      <div class="rp-offer-footer-inner">
+        <div class="rp-illustration rp-offer-footer-image" aria-hidden="true">Image placeholder</div>
+        <div class="rp-offer-footer-body">
+          <span class="rp-offer-footer-tag">${escapeHtml(o.tag)}</span>
+          <h2 class="rp-offer-footer-title">${escapeHtml(o.title)}</h2>
+          <p class="rp-offer-footer-copy">${escapeHtml(o.copy)}</p>
+          <div class="rp-offer-footer-list">${o.items.map((i) => `
+            <div class="rp-offer-footer-item">${iconTile('ok')}<div><h3 class="rp-titled-title">${escapeHtml(i.title)}</h3><p class="rp-titled-text">${escapeHtml(i.text)}</p></div></div>`).join('')}
           </div>
-          <div class="rp-offer-card">
-            <span class="rp-offer-name">All 3 type guides</span>
-            <span class="rp-offer-price">€${PRICES.all_guides} <span class="rp-offer-separately">€${PRICES.all_guides_separately}</span></span>
-            <ul class="rp-offer-includes"><li>All 3 types' locked sections</li></ul>
-            <button type="button" class="btn primary" data-product="all_guides" onclick="window.rpUnlock && window.rpUnlock('all_guides','${escapeHtml(resultId)}')">Unlock · €${PRICES.all_guides}</button>
+          <div class="rp-offer-footer-buy">
+            <p class="rp-offer-footer-price">${PRICES[product]} €<span>${escapeHtml(o.note)}</span></p>
+            <button type="button" class="btn rp-offer-footer-btn" onclick="window.rpUnlock && window.rpUnlock('${product}','${escapeHtml(resultId)}')">${escapeHtml(o.cta)} <span aria-hidden="true">→</span></button>
           </div>
-          <div class="rp-offer-card rp-offer-emphasis">
-            <span class="rp-offer-name">Complete</span>
-            <span class="rp-offer-price">€${PRICES.complete} <span class="rp-offer-separately">€${PRICES.complete_separately}</span></span>
-            <ul class="rp-offer-includes">
-              <li><span>3 type guides</span><span>€${PRICES.all_guides_separately}</span></li>
-              <li><span>Personal profile</span><span>€${PRICES.personal_profile}</span></li>
-              <li><span>Assessment prep</span><span>€${PRICES.assessment_prep}</span></li>
-              <li><span>PDF download</span><span>included</span></li>
-            </ul>
-            <button type="button" class="btn primary" data-product="complete" onclick="window.rpUnlock && window.rpUnlock('complete','${escapeHtml(resultId)}')">Unlock · €${PRICES.complete}</button>
-          </div>
-        </div>
-        <p class="rp-offer-fineprint">Secure checkout. Instant access after purchase.</p>
-      </div>
-    </section>`;
-}
-
-function renderShareSection(def, resultId) {
-  return `
-    <section class="${bandClass(def)}">
-      <div class="rp-band-inner">
-        <h2 class="rp-h2" style="margin-bottom:var(--space-label);">${escapeHtml(def.heading)}</h2>
-        <p class="rp-hook">Keep this link, or send a read-only copy to someone else.</p>
-        <div class="rp-btn-row">
-          <button type="button" class="btn primary" onclick="window.rpShareResults && window.rpShareResults('${escapeHtml(resultId)}')">Share</button>
-          <button type="button" class="btn primary" onclick="window.rpEmailResults && window.rpEmailResults('${escapeHtml(resultId)}')">Email this to yourself</button>
+          <p class="rp-offer-footer-fineprint">${escapeHtml(o.fineprint)}</p>
         </div>
       </div>
-    </section>`;
+    </footer>`;
 }
 
 function quizStartHref() {
@@ -854,19 +847,11 @@ export function renderTypeResultsPage({ typeKey, typeLabel, data, overallPct, le
 
   const areasDef = SECTION_DEFS.find((s) => s.id === 'areas');
   const growthDef = SECTION_DEFS.find((s) => s.id === 'growth');
-  const saveDef = SECTION_DEFS.find((s) => s.id === 'save');
-  const typeDef = SECTION_DEFS.find((s) => s.id === 'type');
-  const specialDef = SECTION_DEFS.find((s) => s.id === 'special');
-  const workDef = SECTION_DEFS.find((s) => s.id === 'work');
-  const dailyDef = SECTION_DEFS.find((s) => s.id === 'daily');
-  const relDef = SECTION_DEFS.find((s) => s.id === 'relationships');
-  const emoDef = SECTION_DEFS.find((s) => s.id === 'emotions');
-  const assessDef = SECTION_DEFS.find((s) => s.id === 'assessment');
-  const offerDef = SECTION_DEFS.find((s) => s.id === 'offer');
-  const shareDef = SECTION_DEFS.find((s) => s.id === 'share');
+  const relationshipsDef = SECTION_DEFS.find((s) => s.id === 'relationships');
+  const emotionsDef = SECTION_DEFS.find((s) => s.id === 'emotions');
 
   const heroHtml = renderHero(data, typeKey, typeLabel, pcts, traitScores || {}, resultId, shared);
-  const areasHtml = renderAreas(data, areasDef, resultId, shared);
+  const areasHtml = renderAreas(data, areasDef, typeKey, resultId, shared);
 
   if (shared) {
     // Shared mode: sections 1 and 3 (free parts only), no locked blocks,
@@ -885,9 +870,6 @@ export function renderTypeResultsPage({ typeKey, typeLabel, data, overallPct, le
       </div>`;
   }
 
-  const typeHeading = sub(typeDef.headingTpl, typeKey, typeLabel);
-  const workHeading = sub(workDef.headingTpl, typeKey, typeLabel);
-
   return `
     <div class="rp-root">
       <div class="rp-shell">
@@ -895,36 +877,13 @@ export function renderTypeResultsPage({ typeKey, typeLabel, data, overallPct, le
         <div class="rp-main">
           ${heroHtml}
           ${areasHtml}
-          ${renderGrowth(data, growthDef)}
-          ${renderSave(saveDef, resultId)}
-          ${renderSimpleSection(typeDef, data.type_guide, typeHeading, typeKey, resultId)}
-          <section class="${bandClass(specialDef)}">
-            <div class="rp-band-inner">
-              ${sectionHead(specialDef, data.special.heading)}
-              ${illustrationSlot('special')}
-              <p class="rp-hook">${escapeHtml(data.special.hook)}</p>
-              <div class="rp-body">${data.special.body.map((p) => `<p>${escapeHtml(p)}</p>`).join('')}</div>
-              ${lockedBlock({ heading: specialDef.lockedHeading, firstLine: data.special.locked_first_line, product: specialDef.product, typeKey, resultId })}
-            </div>
-          </section>
-          ${renderTraitsSection(workDef, data.work, workHeading, typeKey, resultId)}
-          ${renderTraitsSection(dailyDef, data.daily, dailyDef.heading, typeKey, resultId)}
-          ${renderTraitsSection(relDef, data.relationships, relDef.heading, typeKey, resultId)}
-          <section class="${bandClass(emoDef)}">
-            <div class="rp-band-inner">
-              ${sectionHead(emoDef, emoDef.heading)}
-              ${illustrationSlot('emotions')}
-              <p class="rp-hook">${escapeHtml(data.emotions.hook)}</p>
-              ${listBlock(data.emotions.list_items)}
-              ${lockedBlock({ heading: emoDef.lockedHeading, firstLine: data.emotions.locked_first_line, product: emoDef.product, typeKey, resultId })}
-            </div>
-          </section>
-          ${renderSimpleSection(assessDef, data.assessment, assessDef.heading, typeKey, resultId)}
-          ${renderOffer(offerDef, typeKey, typeLabel, resultId)}
-          ${renderShareSection(shareDef, resultId)}
+          ${renderGrowth(data, growthDef, typeKey, resultId)}
+          ${renderRelationships(data, relationshipsDef, typeKey, resultId)}
+          ${renderEmotions(data, emotionsDef, typeKey, resultId)}
         </div>
       </div>
+      ${renderFinalOffer(resultId)}
     </div>`;
 }
 
-export { logResultEvent, buildResultUrl, isSharedModeUrl };
+export { logResultEvent, isSharedModeUrl };

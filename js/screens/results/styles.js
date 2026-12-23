@@ -144,6 +144,45 @@ const CSS = `
 .rp-intro-window-title { font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: 24px; line-height: 1.2; color: var(--ink); margin: 10px 0 8px; }
 .rp-intro-window-copy { font-weight: 500; font-size: 16px; line-height: 1.6; color: var(--ink); max-width: 600px; margin: 0 0 20px; text-wrap: balance; }
 .btn.rp-intro-window-btn { width: auto; padding: 15px 38px; font-size: 16px; border-radius: 999px; }
+/* Closing offer (template.js's renderFinalOffer): a full-width footer under
+   the whole page, sidebar included. A wave like the hero's leads from the
+   white page into a deeper yellow than the section bands; the text uses the
+   page's titled-list style, and the button is dark so it stands out on yellow. */
+.rp-offer-footer { position: relative; background: var(--marigold-100); padding: 0 20px 48px; }
+.rp-offer-footer-wave { display: block; width: calc(100% + 40px); height: 56px; margin: 0 -20px; background: var(--white); }
+.rp-offer-footer-inner { max-width: 1120px; margin: 0 auto; padding-top: 12px; display: flex; flex-direction: column; gap: 28px; }
+.rp-illustration.rp-offer-footer-image { width: 100%; height: 220px; margin: 0; background: var(--white); border: 2px solid var(--marigold-300); border-radius: 24px; box-sizing: border-box; }
+.rp-offer-footer-tag {
+  display: inline-block; padding: 6px 14px; border-radius: 999px; background: var(--white);
+  color: var(--marigold-800); font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: .04em;
+}
+.rp-offer-footer-title { font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: 32px; line-height: 1.15; color: var(--ink); margin: 14px 0 12px; }
+.rp-offer-footer-title::after { content: ''; display: block; width: 64px; height: 6px; margin-top: 14px; border-radius: 999px; background: var(--marigold-500); }
+.rp-offer-footer-copy { font-size: 17px; line-height: 1.6; color: var(--rp-text); margin: 0 0 var(--space-flow); max-width: 560px; }
+.rp-offer-footer-list { display: grid; gap: 18px; margin: 0 0 var(--space-flow); }
+.rp-offer-footer-item { display: flex; align-items: flex-start; gap: 14px; }
+.rp-offer-footer-item .rp-reading-icon { background: var(--white); }
+.rp-offer-footer-buy { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 28px; }
+.rp-offer-footer-price { font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: 44px; line-height: 1; color: var(--ink); margin: 0; }
+.rp-offer-footer-price span { display: block; margin-top: 6px; font-family: 'Inter', sans-serif; font-weight: 600; font-size: 13px; color: var(--marigold-800); }
+.btn.rp-offer-footer-btn { width: auto; gap: 10px; padding: 0 32px; border-radius: 999px; background: var(--ink); color: var(--white); }
+.rp-offer-footer-fineprint { font-size: 13px; font-weight: 500; color: var(--marigold-800); margin: 18px 0 0; }
+/* Locked lists (Career, Growth, Relationships, Emotions): blurred stand-in items with the unlock card on top. */
+.rp-blurred { position: relative; margin: 0 0 var(--space-flow); }
+.rp-blurred-items { filter: blur(5px); opacity: .75; user-select: none; pointer-events: none; }
+.rp-blurred .rp-titled-grid { margin: 0; }
+/* Partly locked list: readable items, then the blurred rest, at the list's own row gap. */
+.rp-partial > .rp-titled-grid { margin-bottom: 22px; }
+.rp-blurred .rp-pattern-gate-card { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: calc(100% - 16px); max-width: 520px; margin: 0; }
+/* Career and Growth's upgrade window: same card, no image, a list of what's in it. */
+.rp-career-window .rp-intro-window-tag { margin-top: 6px; }
+.rp-career-window a { color: var(--ink); font-weight: 700; text-decoration: underline; text-decoration-color: var(--accent-alt-deep); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.rp-career-window-list { display: grid; gap: 22px; width: 100%; max-width: 540px; margin: 8px 0 var(--space-flow); text-align: left; }
+.rp-career-window .btn { gap: 10px; }
+.rp-career-window .rp-titled-text { text-wrap: pretty; }
+.rp-career-window-item { display: flex; align-items: flex-start; gap: 18px; }
+.rp-career-window .rp-reading-icon { width: 52px; height: 52px; border-radius: 16px; }
+.rp-career-window .rp-reading-icon svg { width: 28px; height: 28px; }
 /* 12 character traits chart: small multiples, 2 columns on phones and 4 on
    desktop, with the shared "Unlock now" gate placed below the grid. */
 .rp-gauge-label { display: inline-block; margin: 0 0 var(--space-label); padding: 5px 12px; border-radius: 999px; background: var(--marigold-100); color: var(--marigold-800); font-weight: 700; font-size: 13px; line-height: 1.3; }
@@ -267,7 +306,6 @@ const CSS = `
    itself reads as the transition, not an extra stripe. overflow:hidden
    above keeps it (and the desktop rounded corners) clipped cleanly. */
 .rp-hero-wave { position: absolute; left: 0; right: 0; bottom: -1px; width: 100%; height: 68px; display: block; }
-.rp-band.rp-band-offer { background: var(--chip-yellow); --rp-band-bg: var(--chip-yellow); }
 /* Widened (600 -> 720px) per explicit user request for the content
    column to fill more of the page — 600px was the exact fit for a
    640px phone (640 - .rp-shell's 20px/side padding = 600) but left real
@@ -287,21 +325,6 @@ const CSS = `
 .rp-section-head { display: flex; align-items: center; gap: 12px; margin: 0 0 var(--space-label); scroll-margin-top: 90px; }
 /* Outline badge — white fill, accent-deep ring, ink number — not a
    solid accent-filled dot, per the reference's own numbered circles. */
-/* display:flex made this a block-level box sitting inside the heading's
-   own inline text flow (num + title are both inline content of one
-   <h2>, not flex siblings) — its vertical position relative to the
-   title text was then whatever the browser's inline-level blockifying
-   fallback happened to produce, not a real alignment. inline-flex +
-   vertical-align:middle makes it a proper inline-level box centered on
-   the title's own middle, same pairing used for inline icon+text
-   combos elsewhere on this page (e.g. .rp-tooltip). */
-.rp-section-num {
-  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
-  vertical-align: middle; margin-right: 12px;
-  width: 34px; height: 34px; border-radius: 50%; background: var(--white);
-  border: 2px solid var(--accent-alt-deep);
-  font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: 16px; color: var(--ink);
-}
 /* Sized up (26 -> 30px here, 28 -> 34px at the 1024px override below)
    per explicit user request — "significantly larger, as long as it
    doesn't break into multiple lines." Checked against every section
@@ -326,7 +349,7 @@ h2.rp-h2 {
 .rp-band-wave .rp-chapter-head { margin-top: 0; } /* the wave already gives the space above */
 /* Right after a wave band (Career -> Growth): the wave's own padding is
    already most of the gap, so a shorter top margin here. */
-.rp-band-wave + .rp-band .rp-band-inner > .rp-chapter-head:first-child { margin-top: 24px; }
+.rp-band-wave + .rp-band .rp-chapter-head { margin-top: 24px; }
 .rp-chapter-head h2.rp-h2 { display: block; font-size: 38px; line-height: 1.15; }
 .rp-chapter-head h2.rp-h2::after { content: ''; display: block; width: 72px; height: 6px; margin-top: 16px; border-radius: 999px; background: var(--accent); }
 .rp-chapter-label {
@@ -529,16 +552,12 @@ h2.rp-h2 {
 .rp-slider-track { display: flex; gap: 3px; margin: 5px 0 4px; }
 .rp-brick { flex: 1 1 0; min-width: 0; height: 13px; box-sizing: border-box; border: 1.5px solid #E3E3DC; border-radius: 4px; background: var(--white); }
 .rp-brick.filled { border-color: transparent; background: var(--c); }
-.rp-brick.locked { border-color: transparent; background: #E3E3DC; }
-.rp-brick.locked.zone, .rp-brick.locked.zone-edge { background: var(--ink-faint); filter: blur(2px); }
-.rp-brick.locked.zone-edge { opacity: .55; }
 .rp-slider-ends { display: flex; justify-content: space-between; font-weight: 500; font-size: 12px; line-height: 1.3; color: var(--ink-soft); }
 .rp-slider-panel { display: none; box-sizing: border-box; padding: 18px; margin: 4px 0 8px; border-radius: 12px; background: var(--border); text-align: center; }
 .rp-slider-panel.active { display: block; }
 .rp-slider-panel-num { display: block; font-weight: 600; font-size: 13px; color: var(--ink-soft); }
 .rp-slider-panel-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 8px; margin: 4px 0 0; font-family: 'Fredoka', sans-serif; font-weight: 600; font-size: 20px; line-height: 1.25; color: var(--ink); }
 .rp-slider-panel .rp-slider-panel-image { height: 130px; margin: 14px 0; border-radius: 14px; background: var(--chip); color: var(--ink-soft); }
-.rp-slider-panel.locked .rp-slider-panel-image { background: var(--white); }
 .rp-slider-panel p { margin: 0; text-align: left; font-weight: 500; font-size: 15px; line-height: 1.55; color: var(--ink); }
 @media (min-width: 720px) {
   .rp-sliders { grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); }
@@ -562,23 +581,15 @@ h2.rp-h2 {
    icon-chip pattern, reused here rather than a third icon style. */
 .rp-feature-grid { display: grid; grid-template-columns: 1fr; gap: 14px; margin: 0 0 var(--space-flow); }
 .rp-feature-item { display: flex; gap: 10px; align-items: flex-start; }
-.rp-feature-icon {
-  width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0; margin-top: 1px;
-  display: flex; align-items: center; justify-content: center;
-}
-.rp-feature-icon.ok { background: #eaf6ef; }
-.rp-feature-icon.warn { background: var(--chip-yellow); }
 /* Titled items (Your Career lists): icon tile + bold title over a short
    description. The tile is .rp-reading-icon, shared with the readings. */
 .rp-titled-grid { gap: 22px 32px; }
 .rp-titled-grid .rp-feature-item { gap: 14px; }
 .rp-titled-title { margin: 0; font-weight: 700; font-size: 18px; line-height: 1.35; color: var(--ink); }
 .rp-titled-text { margin: 4px 0 0; font-weight: 400; font-size: 16px; line-height: 1.5; color: var(--rp-text); }
-.rp-feature-icon.chip { width: 20px; height: 20px; border-radius: 6px; background: var(--chip-yellow); margin-top: 2px; }
 .rp-feature-item span { display: block; font-weight: 700; font-size: 18px; line-height: 1.45; color: var(--ink); }
 /* The icon is a <span> too: keep it a centered flex box, not the block
    the rule above sets for the item's text. */
-.rp-feature-item .rp-feature-icon { display: flex; }
 .rp-feature-item .rp-reading-icon { display: grid; }
 
 /* Plain neutral 2-column card grid — the type section's list_items
@@ -596,65 +607,6 @@ h2.rp-h2 {
    which is for standalone single-statement cards elsewhere on the page. */
 .rp-trait-glossary { margin: 0; font-weight: 400; font-size: 18px; line-height: 1.45; color: var(--rp-text); }
 .rp-trait-glossary strong { font-weight: 700; color: var(--ink); }
-
-/* ---- Locked blocks: the real heading + first line (required, always
-   shown, never blurred), then the SAME feature-grid shape as above
-   reused for blurred placeholder items (a small chip icon + blurred
-   decorative text, never the real locked body), with ONE centered
-   floating "Unlock now" card over the grid — a solid card, not a
-   gradient fade, tracking the reference's own floating unlock card. */
-.rp-locked { margin-top: var(--space-flow); }
-.rp-locked-heading { font-family: 'Fredoka', sans-serif; font-weight: 600; font-size: 22px; color: var(--ink); margin: 0 0 var(--space-label); }
-.rp-locked-first-line { font-weight: 600; font-size: 18px; color: var(--ink); margin: 0 0 var(--space-flow); }
-.rp-locked-grid { position: relative; }
-.rp-locked-grid .rp-feature-grid { filter: blur(3px); user-select: none; pointer-events: none; }
-.rp-locked-overlay {
-  position: absolute; left: 50%; bottom: 6%; transform: translateX(-50%);
-  width: calc(100% - 20px); max-width: 320px; box-sizing: border-box;
-  background: var(--white); border: 2px solid var(--border); border-top: 4px solid var(--accent-alt-deep);
-  border-radius: 18px; padding: 20px; text-align: center;
-  display: flex; flex-direction: column; align-items: center; gap: 6px;
-  box-shadow: 0 10px 30px rgba(0,0,0,.08);
-}
-.rp-locked-lock-badge {
-  width: 36px; height: 36px; border-radius: 50%; background: var(--accent);
-  display: flex; align-items: center; justify-content: center; margin-bottom: 4px;
-}
-.rp-locked-overlay-title { font-family: 'Fredoka', sans-serif; font-weight: 600; font-size: 18px; color: var(--ink); margin: 0; }
-.rp-locked-overlay-copy { font-weight: 500; font-size: 14px; color: var(--ink-soft); line-height: 1.5; margin: 0 0 6px; }
-.rp-unlock-btn { width: auto !important; padding: 14px 24px !important; font-size: 15px !important; display: inline-flex !important; }
-
-/* Save / Share */
-.rp-btn-row { display: flex; gap: 10px; flex-wrap: wrap; }
-.rp-btn-row .btn { width: auto; flex: 1; min-width: 140px; }
-
-/* Offer block — decorated banner: gold top border + small corner
-   accents, tracking the reference's closing "unlocked" card. */
-.rp-offer-banner { position: relative; overflow: hidden; }
-.rp-offer-banner::before {
-  content: ''; position: absolute; top: -30px; right: -30px; width: 90px; height: 90px;
-  background: var(--accent-alt-deep); opacity: .18; border-radius: 28px; transform: rotate(18deg);
-}
-.rp-offer-banner::after {
-  content: ''; position: absolute; bottom: -34px; left: -20px; width: 70px; height: 70px;
-  background: var(--accent-alt-deep); opacity: .14; border-radius: 24px; transform: rotate(-12deg);
-}
-.rp-offer-grid { display: flex; flex-direction: column; gap: 14px; position: relative; }
-.rp-offer-card {
-  background: var(--white); border: 2px solid var(--border); border-radius: 22px; padding: 22px; box-sizing: border-box;
-  display: flex; flex-direction: column; gap: 8px;
-}
-.rp-offer-card.rp-offer-emphasis { background: var(--ink); border-color: var(--ink); }
-.rp-offer-card.rp-offer-emphasis .rp-offer-name,
-.rp-offer-card.rp-offer-emphasis .rp-offer-price { color: var(--accent); }
-.rp-offer-card.rp-offer-emphasis .rp-offer-includes li { color: var(--white); }
-.rp-offer-name { font-family: 'Fredoka', sans-serif; font-weight: 600; font-size: 19px; color: var(--ink); }
-.rp-offer-price { font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: 29px; color: var(--ink); }
-.rp-offer-separately { font-weight: 700; font-size: 13px; color: var(--ink-faint); text-decoration: line-through; }
-.rp-offer-card.rp-offer-emphasis .rp-offer-separately { color: var(--accent-alt-light); opacity: .8; }
-.rp-offer-includes { margin: 4px 0 10px; padding-left: 18px; }
-.rp-offer-includes li { font-weight: 600; font-size: 14.5px; color: var(--ink); margin-bottom: 6px; display: flex; justify-content: space-between; gap: 8px; }
-.rp-offer-fineprint { font-weight: 600; font-size: 13px; color: var(--ink-faint); margin-top: 14px; position: relative; }
 
 /* ---- Sidebar: a compact "type card" — gold top accent bar, a small
    avatar badge, an "ON THIS PAGE" label over the numbered link list, a
@@ -692,6 +644,11 @@ h2.rp-h2 {
   .rp-gauge-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 26px 22px; }
   .rp-readings-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .rp-intro-window { padding: 32px 40px 38px; }
+  .rp-offer-footer { padding: 0 40px 72px; }
+  .rp-offer-footer-wave { width: calc(100% + 80px); height: 90px; margin: 0 -40px; }
+  .rp-offer-footer-inner { flex-direction: row; align-items: center; gap: 56px; padding-top: 24px; }
+  .rp-illustration.rp-offer-footer-image { flex: 0 0 42%; height: 380px; }
+  .rp-offer-footer-title { font-size: 44px; }
   .rp-intro-window-bg { height: 165px; }
   .rp-illustration.rp-intro-window-image { max-width: 300px; height: 170px; }
   .rp-intro-window-title { font-size: 29px; }
@@ -807,7 +764,6 @@ h2.rp-h2 {
   .rp-hero-type-emphasis { font-size: 58px; }
   h2.rp-h2 { font-size: 34px; }
   .rp-chapter-head h2.rp-h2 { font-size: 50px; }
-  .rp-section-num { width: 38px; height: 38px; font-size: 17px; }
   .rp-feature-grid { grid-template-columns: 1fr 1fr; }
   .rp-plain-grid { grid-template-columns: 1fr 1fr; }
   .rp-band { margin: 0 0 20px; padding: 44px 44px 58px; border-radius: 28px; clip-path: none !important; }
@@ -817,8 +773,6 @@ h2.rp-h2 {
   .rp-shell:not(:has(.rp-toc-desktop)) .rp-band-wave { --shift: max(0px, (min(100vw, 1320px) - 1068px) / 2); }
   .rp-band:first-of-type { padding-top: 44px; }
   .rp-band.rp-band-hero:first-of-type { padding-top: 112px; }
-  .rp-offer-grid { flex-direction: row; }
-  .rp-offer-card { flex: 1; }
 }
 
 @media (min-width: 480px) {
