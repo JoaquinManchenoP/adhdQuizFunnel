@@ -82,3 +82,6 @@
 - Unlock card copy follows the pattern "Get your personal profile to see {n} more ...".
 ### UNKNOWN
 - None open. CONTEXT COMPLETE received.
+
+## MILESTONES
+- M1 closed 2026-12-23. User approved the copy and selected CONTINUE.
