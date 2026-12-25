@@ -8,7 +8,7 @@
 const { getStore } = require('@netlify/blobs');
 
 // Overall band label for report.totalPct — same five-tier thresholds as
-// js/state.js's domainBand()/partABand(), kept in sync by hand since this
+// js/state.js's domainBand(), kept in sync by hand since this
 // one string (unlike the per-domain ones) isn't part of buildResultsReport()'s
 // return value today.
 function overallBandLabel(report) {

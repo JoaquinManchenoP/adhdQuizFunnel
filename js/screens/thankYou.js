@@ -15,10 +15,7 @@
    ============================================================ */
 
 import { poseIdleSvg } from '../components/companion.js';
-
-function escapeHtml(str) {
-  return String(str).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-}
+import { escapeHtml } from '../utils.js';
 
 // Confetti dots: angle evenly around the badge, warm-trio + accent colors
 // per the quiz-funnel-adhd-ui data-viz palette (never a flat gray fill).

@@ -1,35 +1,18 @@
 /* ============================================================
-   Results page — legacy renderer (pre-rebuild)
-   Moved verbatim out of js/screens/results.js, which is now a router
-   (see that file). Used for the hyperactive-impulsive and combined
-   types only, until their own in-depth templates/data files exist —
-   per the build spec, those two types keep rendering exactly this,
-   unchanged, in the meantime. Nothing in this file was altered as
-   part of that rebuild; only its export name changed
-   (renderResults -> renderLegacyResults) and its location.
+   Results page: the original screen
+   Used for the hyperactive-impulsive and combined types until they
+   have their own data files (see results.js). Rendered from the live
+   quiz state.
    ============================================================ */
 
 import { poseIdleSvg } from '../../components/companion.js';
-
-function escapeHtml(str) {
-  return String(str).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-}
-
-// Same 4-color warm rotation calculating.js's metric bars use (accent,
-// coral, teal, periwinkle) — reused here rather than inventing new fills,
-// cycling i % 4 same as that screen's own precedent for >4 rows.
-const PATTERN_COLORS = ['var(--accent)', 'var(--dataviz-coral)', 'var(--dataviz-teal)', 'var(--dataviz-periwinkle)'];
+import { escapeHtml } from '../../utils.js';
+import { BAR_COLORS } from './config.js';
 
 function capitalize(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
 
-// The actual depth of this page — only ever rendered for the primary
-// pattern's expanded row, so whichever of the 5 patterns someone lands
-// on, they get the same full write-up: intro, why it happens, why it's a
-// meaningful signal, what it looks like, its consequences across work/
-// relationships/daily life, and why the usual advice doesn't stick.
-// Locked rows stay on state.js's short PATTERN_DESCRIPTIONS only. tips/
-// closing are still supported by the renderer below (shown only if
-// present) for any future pattern that wants them instead.
+// The full write-up, shown for the person's strongest pattern only. The
+// other patterns show state.js's short PATTERN_DESCRIPTIONS, blurred.
 const PATTERN_DEEP_DIVE = {
   time: {
     intro: "You underestimate how long things take. You lose track of time once you're into something. Deadlines that aren't right in front of you don't feel real until it's too late.",
@@ -48,12 +31,10 @@ const PATTERN_DEEP_DIVE = {
       "Every deadline seems much closer than you thought.",
       "A task feels like it'll take 30 minutes, but it takes 3 hours.",
     ],
-    contextsHeader: "The Consequences",
     contexts: {
       work: "Deadlines seem to come out of nowhere. Long term projects that need consistency always fall apart after a few months.",
       relationships: "People notice your lateness before you do. It can come off as not caring or being uninterested.",
       dailyLife: "You leave no buffer between tasks, so if one thing doesn't work out, the rest of your day can be ruined as well.",
-      dailyLifeLabel: "Day to day",
     },
     whyAdviceFails: [
       "Calendars, planners, organizers: you've heard it all. The advice is fine. The problem is that every one of those tools needs you to remember it at the exact moment you've lost track of time, and that's the moment your brain isn't sending the signal. So timers get dismissed, reminders get ignored, and it starts to look like a lack of discipline and willpower. It isn't.",
@@ -78,12 +59,10 @@ const PATTERN_DEEP_DIVE = {
       "A big project goes untouched for weeks because there's no obvious first step",
       "You've got several notes apps and lists all half-tracking the same handful of things",
     ],
-    contextsHeader: "The Consequences",
     contexts: {
       work: "Open-ended projects with no clear structure are the ones most likely to stall for months, even when the skills to do them were never in question.",
       relationships: "Other people's requests landing on top of your own tasks can tip things over fast. It's not that you don't want to help. It's that every addition is competing for the same limited space.",
       dailyLife: "Simple multi-step errands, like unpacking groceries or sorting mail, end up feeling disproportionately exhausting, because of how many small decisions they quietly require.",
-      dailyLifeLabel: "Day to day",
     },
     whyAdviceFails: [
       "\"Just make a list\" is the most common advice, and it's not wrong. It's incomplete. A list still asks you to hold the whole picture in mind long enough to prioritize it, which is exactly the step that's straining in the first place. So the list gets made and then never opened again.",
@@ -108,12 +87,10 @@ const PATTERN_DEEP_DIVE = {
       "You react to what someone said before you've actually heard the whole thing",
       "You agree to something in the moment that you regret by the next morning",
     ],
-    contextsHeader: "The Consequences",
     contexts: {
       work: "Jumping into a reply or a task before fully reading the brief means redoing work a few extra seconds of pause would have caught.",
       relationships: "Interrupting or reacting quickly can come across as not listening, even when every word landed. It's the timing of the response people notice, not your attention.",
       dailyLife: "Impulse purchases, snap decisions, and sudden changes of plan add up over time in ways that are hard to see in any single moment.",
-      dailyLifeLabel: "Day to day",
     },
     whyAdviceFails: [
       "\"Just pause and think\" assumes the pause is available on demand. For impulsivity, the whole issue is that the pause doesn't reliably show up on its own. Telling someone to use a gap that isn't there yet doesn't create it.",
@@ -139,12 +116,10 @@ const PATTERN_DEEP_DIVE = {
       "You rewrite the same to-do item across several lists without ever doing it",
       "A task becoming impossible to start on time brings a strange flash of relief",
     ],
-    contextsHeader: "The Consequences",
     contexts: {
       work: "Tasks without a hard deadline or an obvious first step are the ones most likely to sit untouched for weeks, no matter how important they are.",
       relationships: "Promising to handle something and then stalling on it can look like avoidance, when it's really a stuck starting gear, not a lack of care.",
       dailyLife: "Household tasks with no natural trigger, the ones nobody's waiting on, are often the last to get done, no matter how small they actually are.",
-      dailyLifeLabel: "Day to day",
     },
     whyAdviceFails: [
       "\"Just start\" treats starting like a decision you make once you're ready. For task paralysis, readiness is exactly what doesn't reliably show up. Waiting for it to arrive on its own can mean waiting indefinitely.",
@@ -169,12 +144,10 @@ const PATTERN_DEEP_DIVE = {
       "Feedback lands harder than it was probably meant to",
       "You need real time alone to recover after a stressful interaction, even a short one",
     ],
-    contextsHeader: "The Consequences",
     contexts: {
       work: "Feedback or criticism can land harder and linger longer than it was meant to, even when you know logically it wasn't a big deal.",
       relationships: "A reaction that feels proportional in the moment can look like \"too much\" to someone else, adding a layer of self-consciousness on top of the original feeling.",
       dailyLife: "Small daily frustrations, a dropped item, a slow line, a typo, can trigger a reaction sized for something much bigger.",
-      dailyLifeLabel: "Day to day",
     },
     whyAdviceFails: [
       "\"Just calm down\" assumes calming down is a switch you can flip on command. For emotional dysregulation, the system that does the calming is exactly what's running slower. Telling it to hurry up doesn't make it faster.",
@@ -182,6 +155,12 @@ const PATTERN_DEEP_DIVE = {
     ],
   },
 };
+
+// A small label with its paragraphs under it.
+function writeUp(label, paragraphs, bullet = '') {
+  return `<p class="field-label" style="margin-top:14px;">${label}</p>
+                ${paragraphs.map((p) => `<p class="result-trait-copy">${bullet}${escapeHtml(p)}</p>`).join('')}`;
+}
 
 export function renderLegacyResults(state) {
   const report = state.buildResultsReport();
@@ -232,7 +211,7 @@ export function renderLegacyResults(state) {
                   <span>${p.pct}%</span>
                 </div>
                 <div class="result-trait-track">
-                  <div class="result-trait-fill" style="width:${p.pct}%; background:${PATTERN_COLORS[i % PATTERN_COLORS.length]};"></div>
+                  <div class="result-trait-fill" style="width:${p.pct}%; background:${BAR_COLORS[i % BAR_COLORS.length]};"></div>
                 </div>`;
             // The person's own result: a native <details> disclosure so
             // they can expand it for the full write-up — collapsed by
@@ -242,7 +221,6 @@ export function renderLegacyResults(state) {
             // carries the percent; expanding is for the write-up only.
             if (p.key === pattern.primary) {
               const context = deepDive.contexts;
-              const dailyLifeLabel = context.dailyLifeLabel || 'Daily life';
               return `
               <details class="result-trait-row">
                 <summary style="list-style:none; cursor:pointer;">
@@ -253,35 +231,21 @@ export function renderLegacyResults(state) {
                   </div>
                 </summary>
 
-                <p class="result-trait-copy" style="margin-top:12px;">${escapeHtml(deepDive.intro || state.PATTERN_DESCRIPTIONS[p.key])}</p>
+                <p class="result-trait-copy" style="margin-top:12px;">${escapeHtml(deepDive.intro)}</p>
 
-                <p class="field-label" style="margin-top:14px;">Why this happens</p>
-                ${deepDive.why.map((para) => `<p class="result-trait-copy">${escapeHtml(para)}</p>`).join('')}
+                ${writeUp('Why this happens', deepDive.why)}
 
-                ${deepDive.whySignOfADHD ? `
-                <p class="field-label" style="margin-top:14px;">Why it's a strong sign of ADHD</p>
-                ${deepDive.whySignOfADHD.map((para) => `<p class="result-trait-copy">${escapeHtml(para)}</p>`).join('')}
-                ` : ''}
+                ${writeUp("Why it's a strong sign of ADHD", deepDive.whySignOfADHD)}
 
-                <p class="field-label" style="margin-top:14px;">Common signs</p>
-                ${deepDive.examples.map((ex) => `<p class="result-trait-copy">• ${escapeHtml(ex)}</p>`).join('')}
+                ${writeUp('Common signs', deepDive.examples, '• ')}
 
-                <p class="field-label" style="margin-top:14px;">${escapeHtml(deepDive.contextsHeader || 'Where this tends to show up')}</p>
+                <p class="field-label" style="margin-top:14px;">The Consequences</p>
                 <p class="result-trait-copy">• <strong>Work:</strong> ${escapeHtml(context.work)}</p>
                 <p class="result-trait-copy">• <strong>Relationships:</strong> ${escapeHtml(context.relationships)}</p>
-                <p class="result-trait-copy">• <strong>${escapeHtml(dailyLifeLabel)}:</strong> ${escapeHtml(context.dailyLife)}</p>
+                <p class="result-trait-copy">• <strong>Day to day:</strong> ${escapeHtml(context.dailyLife)}</p>
 
-                ${deepDive.whyAdviceFails ? `
-                <p class="field-label" style="margin-top:14px;">Why the usual advice doesn't work</p>
-                ${deepDive.whyAdviceFails.map((para) => `<p class="result-trait-copy">${escapeHtml(para)}</p>`).join('')}
-                ` : ''}
+                ${writeUp("Why the usual advice doesn't work", deepDive.whyAdviceFails)}
 
-                ${deepDive.tips ? `
-                <p class="field-label" style="margin-top:14px;">What tends to help</p>
-                ${deepDive.tips.map((tip) => `<p class="result-trait-copy">• ${escapeHtml(tip)}</p>`).join('')}
-                ` : ''}
-
-                ${deepDive.closing ? `<p class="result-trait-copy" style="margin-top:14px;">${escapeHtml(deepDive.closing)}</p>` : ''}
               </details>
             `;
             }

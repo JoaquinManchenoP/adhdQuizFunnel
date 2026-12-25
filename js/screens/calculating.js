@@ -5,21 +5,7 @@
 import { poseThinkingSvg } from '../components/companion.js';
 import { prefersReducedMotion } from '../utils.js';
 
-// T015: recolored per the quiz-funnel-adhd-ui skill's updated "Approved
-// extension: a warm secondary palette for data/stat fills" section — this
-// is a "progress-bar stat row" data-viz component (components.md section
-// 9), so it now rotates through the skill's canonical 4-color warm
-// palette (accent yellow, warm coral, warm teal, periwinkle blue) by
-// index i % 4, rather than the marigold/teal pair T007-T013 settled on.
-// With 6 rows, the 5th/6th reuse the 1st/2nd color, same as the skill's
-// own "7 bars in a weekly chart" example describes. All 4 colors were
-// chosen specifically because they're saturated enough to clear solid
-// contrast against the `--ink-100` metric-track background — this
-// intentionally avoids reopening the T007-flagged bug (a fill nearly
-// indistinguishable from its own track once filled); the skill's warm
-// trio is explicitly documented as "solid enough to read as a filled bar
-// against the white/near-white background," and --accent/--dataviz-* are
-// all comfortably darker/richer than --ink-100 (#F5F5F0).
+// Fills rotate through the four chart colors.
 const CALC_METRICS = [
   { label: "Anxiety", color: "var(--accent)" },
   { label: "Stress", color: "var(--dataviz-coral)" },

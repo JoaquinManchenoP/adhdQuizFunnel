@@ -1,42 +1,29 @@
 /* ============================================================
-   Screen: results — ROUTER
-   Shown after a successful email submit (post-SparkLoop). This file
-   decides, from the stored per-user values the quiz already computes
-   (js/state.js's buildResultsReport()/buildPatternReport() — read
-   only, never modified here), which of 3 things to render:
+   Screen: results. Picks what to show from the scores in js/state.js:
 
-     overall_pct < 40        -> the low-score state (results/lowScore.js)
-     type = inattentive      -> the new in-depth, type-agnostic template
-                                 (results/template.js) fed inattentive's
-                                 data file (results/data/inattentive.js)
-     type = hyperactive-     -> the ORIGINAL, unchanged results screen
-     impulsive / combined       (results/legacy.js) until their own
-                                 data files exist — adding each later is
-                                 a new data file only, per the build spec.
+     overall under 40%   -> results/lowScore.js
+     inattentive         -> results/template.js + results/data/inattentive.js
+     hyperactive-impulsive, combined
+                         -> results/legacy.js, until they have a data file
 
-   Also handles the `?r=<id>` saved/shared-link entry point: a fresh
-   tab with that param in the URL renders from the localStorage
-   snapshot results/storage.js saved, instead of live quiz state —
-   `&shared=1` additionally switches to the public read-only variant
-   (sections 1+3 free parts only, no locks, no offer, no name/email).
-   See the results-page build report for what each would need to
-   become a real backend-backed feature (see js/screens/results/
-   storage.js's own notes).
+   `?r=<id>` opens a result saved in this browser (results/storage.js), and
+   `&shared=1` shows the public version of it.
    ============================================================ */
 
 import * as State from '../state.js';
 import { renderLegacyResults } from './results/legacy.js';
-import { renderTypeResultsPage, logResultEvent, isSharedModeUrl } from './results/template.js';
+import { renderTypeResultsPage } from './results/template.js';
 import { renderLowScoreResults } from './results/lowScore.js';
 import { injectResultsStyles } from './results/styles.js';
 import {
   computeInattentiveScore, computeHyperactiveScore, computeResultType, levelFor, TYPE_LABELS,
 } from './results/config.js';
 import {
-  currentUrlResultId, loadResultSnapshot, installSharedModeRouting,
+  currentUrlResultId, isSharedModeUrl, loadResultSnapshot, logResultEvent, installSharedModeRouting,
 } from './results/storage.js';
 import { inattentiveData } from './results/data/inattentive.js';
 
+// To give another type the in-depth page, add its data file here.
 const TYPE_DATA_FILES = { inattentive: inattentiveData };
 
 function unavailableLinkHtml() {
@@ -50,12 +37,8 @@ function unavailableLinkHtml() {
     </div>`;
 }
 
-// Generic over TYPE_DATA_FILES — adding hyperactive-impulsive or combined
-// later means adding a data file + one entry in that map above (an
-// unavoidable minimum in a plain ES-module app with no bundler/dynamic
-// file discovery); nothing in this routing logic changes.
-function renderFromValues({ overallPct, pcts, traitScores, shared }) {
-  const level = levelFor(overallPct);
+// Returns null for a type without a data file.
+function renderFromValues({ overallPct, pcts, traitScores }, shared = false) {
   const inattentiveScore = computeInattentiveScore(pcts);
   const hyperactiveScore = computeHyperactiveScore(pcts);
   const type = computeResultType(overallPct, inattentiveScore, hyperactiveScore);
@@ -63,16 +46,11 @@ function renderFromValues({ overallPct, pcts, traitScores, shared }) {
   if (type === 'low') return renderLowScoreResults(overallPct);
 
   const data = TYPE_DATA_FILES[type];
-  if (data) {
-    return renderTypeResultsPage({
-      typeKey: type, typeLabel: TYPE_LABELS[type], data,
-      overallPct, level, inattentiveScore, hyperactiveScore, pcts, traitScores,
-    }, { shared: !!shared });
-  }
-
-  // No in-depth data file for this type yet (hyperactive-impulsive /
-  // combined, for now) — fall back to the original, unchanged screen.
-  return null; // signals "render legacy" to the caller
+  if (!data) return null;
+  return renderTypeResultsPage({
+    typeKey: type, typeLabel: TYPE_LABELS[type], data,
+    overallPct, level: levelFor(overallPct), inattentiveScore, hyperactiveScore, pcts, traitScores,
+  }, shared);
 }
 
 export function renderResults(state) {
@@ -81,32 +59,21 @@ export function renderResults(state) {
   if (linkedId) {
     const snapshot = loadResultSnapshot(linkedId);
     if (!snapshot) return unavailableLinkHtml();
-    const html = renderFromValues({ overallPct: snapshot.overallPct, pcts: snapshot.pcts, traitScores: snapshot.traitScores, shared: isSharedModeUrl() });
-    // Snapshot was for a type without an in-depth template yet (legacy
-    // path) — a saved/shared link for those isn't reachable from a
-    // snapshot alone (legacy render needs live quiz `state`, which a
-    // fresh tab doesn't have), so this is the one gap called out in
-    // the build report rather than silently mis-rendering.
-    return html || unavailableLinkHtml();
+    // A saved hyperactive-impulsive or combined result can't be reopened yet:
+    // the original screen needs the live quiz state.
+    return renderFromValues(snapshot, isSharedModeUrl()) || unavailableLinkHtml();
   }
 
-  // Normal flow: compute live, from the current session's report.
+  // Straight from the quiz.
   const report = state.buildResultsReport();
-  const html = renderFromValues({ overallPct: report.totalPct, pcts: report.pattern.pcts, traitScores: report.traits, shared: false });
-  return html || renderLegacyResults(state);
+  return renderFromValues({ overallPct: report.totalPct, pcts: report.pattern.pcts, traitScores: report.traits }) || renderLegacyResults(state);
 }
 
-/* ---------------- Unlock stub ----------------
-   Results-page-scoped globals, same pattern js/main.js already uses
-   for its own inline onclick="" handlers — kept here instead of there
-   so main.js (shared/global) never needs to know this page's buttons
-   exist. No payment or email-platform integration — see the report. */
+// Unlock buttons only log for now: there is no payment integration yet.
 window.rpUnlock = function rpUnlock(product, resultId) {
   logResultEvent('result_unlock_clicked', { product, result_id: resultId });
   console.info(`[results] "${product}" unlock tapped — payment integration not built yet (see report).`);
 };
 
-// Side effect, at import time (before js/main.js's own State.restore()/
-// render() run): see results/storage.js's note on why this is the one
-// way shared/saved-link routing can work without editing main.js.
+// On load, before js/main.js renders: see the note in results/storage.js.
 installSharedModeRouting(State);

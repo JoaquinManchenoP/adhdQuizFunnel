@@ -1,9 +1,4 @@
-/* ============================================================
-   Shared component: the top progress bar.
-   Reused across the `question` and `breather` screens — rendered once
-   centrally by js/main.js's render(), exactly matching the pre-T014
-   single call site.
-   ============================================================ */
+/* The progress bar above the question and breather screens. */
 
 export function progressBlockHtml(state) {
   if (!(state.screen === 'question' || state.screen === 'breather')) return '';

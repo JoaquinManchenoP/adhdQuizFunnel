@@ -1,19 +1,10 @@
 /* ============================================================
-   STATE MACHINE (T014 split)
-   Current-screen tracking, quiz answers, and the data the quiz is
-   built from live here. No rendering/DOM code belongs in this file —
-   js/screens/*.js and js/components/*.js own all markup, and
-   js/main.js owns all DOM manipulation/event wiring. This module only
-   tracks state and derives scores from it.
+   Quiz state: the current screen, the answers, the questions, and every
+   score made from them. No markup here: js/screens and js/components draw,
+   js/main.js handles events.
 
-   NOTE on live bindings: the `let` values below (screen, qIndex,
-   breatherIndex, selectedGender, selectedAge, selectedDiagnosis) are
-   exported as live ES-module bindings — any module that does
-   `import { screen } from './state.js'` or `import * as State from
-   './state.js'` always reads the CURRENT value, but only this module
-   may reassign them directly. Every other module must go through the
-   setter functions below. `answers` is a mutable array — its element
-   values are also expected to be changed only via `setAnswer()`.
+   The exported `let` values are live, so an importer always reads the current
+   one. Only the set...() functions below may change them.
    ============================================================ */
 
 /* ---------------- QUESTION DATA ----------------
@@ -66,7 +57,6 @@ const TRAIT_QUESTIONS = [
 export const QUESTIONS = [...CORE_QUESTIONS, ...TRAIT_QUESTIONS];
 
 export const OPTIONS = ["Never", "Rarely", "Sometimes", "Often", "Very Often"];
-export const PART_A_COUNT = 6;
 
 export let answers = new Array(QUESTIONS.length).fill(null);
 export let screen = "genderSelect";
@@ -141,9 +131,8 @@ export function setSubmittedEmail(e) { submittedEmail = e; save(); }
 export function setAnswer(index, value) { answers[index] = value; save(); }
 
 /* ---------------- Scoring ---------------- */
-function coreScore() { return answers.slice(0, CORE_QUESTIONS.length).reduce((s, v) => s + (v ?? 0), 0); }
 // { traitKey: 0-100 }, leaving out any trait whose question wasn't answered.
-export function buildTraitScores() {
+function buildTraitScores() {
   const scores = {};
   TRAIT_QUESTIONS.forEach((q, i) => {
     const a = answers[CORE_QUESTIONS.length + i];
@@ -151,28 +140,32 @@ export function buildTraitScores() {
   });
   return scores;
 }
-export function partAScore() { return answers.slice(0, PART_A_COUNT).reduce((s, v) => s + (v ?? 0), 0); }
-export function partABand(percent) {
-  if (percent < 15) return { label: "Low signs of ADHD related traits", cls: "low", copy: "Few ADHD related patterns showed up in your answers." };
-  if (percent < 35) return { label: "Mild signs of ADHD related traits", cls: "low", copy: "A few ADHD related patterns showed up, but not often." };
-  if (percent < 55) return { label: "Moderate signs of ADHD related traits", cls: "", copy: "Some of your answers match patterns common in ADHD. Others not so much." };
-  if (percent < 75) return { label: "Strong signs of ADHD related traits", cls: "high", copy: "Several ADHD related patterns showed up often. It may be worth taking a closer look." };
-  return { label: "Very strong signs of ADHD related traits", cls: "high", copy: "Most core ADHD related patterns showed up often. Talking to a professional could help." };
+// The free teaser's percentage: the first 6 questions only, each 0-4.
+export function teaserPercent() { return Math.round((scoreOf([0, 1, 2, 3, 4, 5]) / 24) * 100); }
+
+// Question numbers behind each part of the result.
+const INATTENTIVE = [0, 1, 2, 6, 8, 9, 10, 11];
+const HYPER_IMPULSIVE = [3, 4, 5, 7];
+const ASSOCIATED = [12, 13, 14, 15, 16, 17, 18, 19, 20, 21];
+const CORE = CORE_QUESTIONS.map((_, i) => i);
+
+const maxAnswer = (q) => (q.options || OPTIONS).length - 1;
+function scoreOf(idxs) { return idxs.reduce((s, i) => s + (answers[i] ?? 0), 0); }
+function maxOf(idxs) { return idxs.reduce((s, i) => s + maxAnswer(QUESTIONS[i]), 0); }
+function percentOf(idxs) { return Math.round((scoreOf(idxs) / maxOf(idxs)) * 100); }
+
+// `diff` = inattentive % minus hyperactive-impulsive %.
+function subtypeFor(diff) {
+  if (diff > 15) return "Inattentive leaning";
+  if (diff < -15) return "Hyperactive Impulsive leaning";
+  return "Combined";
 }
+// The subtype and total sent with the sign-up and to analytics. It compares
+// exact percentages while buildResultsReport() compares rounded ones, so right
+// at the 15-point line the two can differ.
 export function fullScoring() {
-  const inattentiveIdx = [0,1,2,6,8,9,10,11];
-  const hyperImpulsiveIdx = [3,4,5,7];
-  const sum = (idxs) => idxs.reduce((s,i) => s + (answers[i] ?? 0), 0);
-  const inattentive = sum(inattentiveIdx);
-  const hyperImpulsive = sum(hyperImpulsiveIdx);
-  const inattentivePct = inattentive / (inattentiveIdx.length * 4);
-  const hyperImpulsivePct = hyperImpulsive / (hyperImpulsiveIdx.length * 4);
-  const diff = (inattentivePct - hyperImpulsivePct) * 100;
-  let subtype = "Combined";
-  if (diff > 15) subtype = "Inattentive leaning";
-  else if (diff < -15) subtype = "Hyperactive Impulsive leaning";
-  const totalMax = CORE_QUESTIONS.reduce((s, q) => s + ((q.options ? q.options.length : OPTIONS.length) - 1), 0);
-  return { inattentive, hyperImpulsive, inattentivePct, hyperImpulsivePct, subtype, totalScore: coreScore(), totalMax };
+  const diff = (scoreOf(INATTENTIVE) / maxOf(INATTENTIVE) - scoreOf(HYPER_IMPULSIVE) / maxOf(HYPER_IMPULSIVE)) * 100;
+  return { subtype: subtypeFor(diff), totalScore: scoreOf(CORE) };
 }
 
 /* ---------------- Full results report (v1) ----------------
@@ -180,31 +173,17 @@ export function fullScoring() {
    thankYou debug view, the payload sent to netlify/functions/subscribe.js
    for Netlify Blobs persistence, and the custom_fields sent to beehiiv
    all read from THIS, so the UI and the results email can never disagree.
-   (instantResult.js's free teaser gauge deliberately stays on
-   partAScore()/partABand() — first PART_A_COUNT questions only — that's
-   the pre-email teaser, not the full breakdown; don't point it at this.)
+   (The free teaser before the email uses teaserPercent() instead.)
 
    SCORING_VERSION is stamped onto every persisted record so that if this
    rubric ever changes, old submissions stay explainable against the
    rules that actually produced them, rather than being silently
    reinterpreted by whatever the formula looks like later. Bump it any
    time the math below changes in a way that would move someone's score. */
-export const SCORING_VERSION = "v1";
+const SCORING_VERSION = "v1";
 
-function domainMax(idxs) {
-  return idxs.reduce((s, i) => s + ((QUESTIONS[i].options ? QUESTIONS[i].options.length : OPTIONS.length) - 1), 0);
-}
-function domainScore(idxs) {
-  return idxs.reduce((s, i) => s + (answers[i] ?? 0), 0);
-}
-// Same five-tier thresholds as partABand(), generalized to any domain
-// label so inattentive/hyperactive-impulsive/associated-patterns all get
-// consistent, explainable wording instead of three bespoke copy sets.
+// Five tiers, worded the same way for every domain.
 function domainBand(pct, domainLabel) {
-  // "point to {domainLabel}" reads cleanly whether domainLabel is a trait
-  // phrase ("inattentive-type ADHD traits") or already starts with the
-  // word "patterns" ("patterns often associated with ADHD") — avoids the
-  // "patterns tied to patterns..." stutter an earlier template had.
   if (pct < 15) return { label: `Low signs of ${domainLabel}`, cls: "low", copy: `Not much in your answers points to ${domainLabel}.` };
   if (pct < 35) return { label: `Mild signs of ${domainLabel}`, cls: "low", copy: `A little in your answers points to ${domainLabel}, but not often.` };
   if (pct < 55) return { label: `Moderate signs of ${domainLabel}`, cls: "", copy: `Some of your answers point to ${domainLabel}. Others don't.` };
@@ -212,10 +191,8 @@ function domainBand(pct, domainLabel) {
   return { label: `Very strong signs of ${domainLabel}`, cls: "high", copy: `Most of your answers point to ${domainLabel}.` };
 }
 function domainReport(idxs, label) {
-  const score = domainScore(idxs);
-  const max = domainMax(idxs);
-  const pct = max ? Math.round((score / max) * 100) : 0;
-  return { score, max, pct, ...domainBand(pct, label) };
+  const pct = percentOf(idxs);
+  return { score: scoreOf(idxs), max: maxOf(idxs), pct, ...domainBand(pct, label) };
 }
 
 /* ---------------- Pattern scoring (5-pattern breakdown) ----------------
@@ -252,16 +229,9 @@ const PATTERN_PRIORITY = ["time", "paralysis", "overload", "emotion", "impulsivi
 
 export function buildPatternReport() {
   const pcts = {};
-  Object.keys(PATTERN_MAP).forEach((key) => {
-    const idxs = PATTERN_MAP[key];
-    const max = domainMax(idxs);
-    pcts[key] = max ? Math.round((domainScore(idxs) / max) * 100) : 0;
-  });
-  let primary = PATTERN_PRIORITY[0];
-  PATTERN_PRIORITY.forEach((key) => { if (pcts[key] > pcts[primary]) primary = key; });
-  const rest = PATTERN_PRIORITY.filter((key) => key !== primary);
-  let secondary = rest[0];
-  rest.forEach((key) => { if (pcts[key] > pcts[secondary]) secondary = key; });
+  Object.keys(PATTERN_MAP).forEach((key) => { pcts[key] = percentOf(PATTERN_MAP[key]); });
+  // Highest first; the sort keeps PATTERN_PRIORITY's order for ties.
+  const [primary, secondary] = [...PATTERN_PRIORITY].sort((a, b) => pcts[b] - pcts[a]);
   return { pcts, primary, secondary };
 }
 
@@ -271,9 +241,13 @@ export function buildPatternReport() {
 // instead of relying on devFillFakeData()'s random roll to land on it.
 export function devForcePrimaryPattern(key) {
   QUESTIONS.forEach((q, i) => {
-    const max = (q.options ? q.options.length : OPTIONS.length) - 1;
-    setAnswer(i, PATTERN_MAP[key].includes(i) ? max : 0);
+    setAnswer(i, PATTERN_MAP[key].includes(i) ? maxAnswer(q) : 0);
   });
+}
+
+// Dev-only: a random answer to every question.
+export function devRandomAnswers() {
+  QUESTIONS.forEach((q, i) => setAnswer(i, Math.floor(Math.random() * (maxAnswer(q) + 1))));
 }
 
 // Dev-only: reaches the results-page ROUTER's 4 actual outcomes
@@ -288,11 +262,7 @@ export function devForcePrimaryPattern(key) {
 // (impulsivity) to steer the router's inattentiveScore/hyperactiveScore
 // comparison to the requested outcome.
 export function devForceType(typeKey) {
-  const setGroup = (idxs, frac) => idxs.forEach((i) => {
-    const q = QUESTIONS[i];
-    const max = (q.options ? q.options.length : OPTIONS.length) - 1;
-    setAnswer(i, Math.round(max * frac));
-  });
+  const setGroup = (idxs, frac) => idxs.forEach((i) => setAnswer(i, Math.round(maxAnswer(QUESTIONS[i]) * frac)));
   const allIdx = QUESTIONS.map((_, i) => i);
   const inattentiveIdx = [...PATTERN_MAP.time, ...PATTERN_MAP.overload, ...PATTERN_MAP.paralysis];
   const hyperactiveIdx = PATTERN_MAP.impulsivity;
@@ -310,42 +280,15 @@ export function devForceType(typeKey) {
   else if (typeKey === 'combined') { setGroup(inattentiveIdx, 1); setGroup(hyperactiveIdx, 1); }
 }
 
-// Overall-% -> level label, used by instantResult's new indicator.
-export function overallLevel(pct) {
-  if (pct >= 70) return "High";
-  if (pct >= 55) return "Medium-high";
-  if (pct >= 40) return "Medium";
-  return "Low";
-}
-
 export function buildResultsReport() {
-  const inattentiveIdx = [0,1,2,6,8,9,10,11];
-  const hyperImpulsiveIdx = [3,4,5,7];
-  // Domain C (10 of the 22 core questions: emotional regulation, time blindness,
-  // people-pleasing, perfectionism-leaning items) previously had no
-  // scoring output at all — surfaced here as its own "associated
-  // patterns" bucket rather than silently folded into A or B, since it's
-  // nearly half the quiz and measures something genuinely distinct from
-  // core inattentive/hyperactive-impulsive traits.
-  const associatedIdx = [12,13,14,15,16,17,18,19,20,21];
-
-  const inattentive = domainReport(inattentiveIdx, "inattentive-type ADHD traits");
-  const hyperImpulsive = domainReport(hyperImpulsiveIdx, "hyperactive-impulsive ADHD traits");
-  const associated = domainReport(associatedIdx, "patterns often associated with ADHD");
-
-  const diff = inattentive.pct - hyperImpulsive.pct;
-  let subtype = "Combined";
-  if (diff > 15) subtype = "Inattentive leaning";
-  else if (diff < -15) subtype = "Hyperactive Impulsive leaning";
-
-  const totalScore = coreScore();
-  const totalMax = CORE_QUESTIONS.reduce((s, q) => s + ((q.options ? q.options.length : OPTIONS.length) - 1), 0);
-  const totalPct = totalMax ? Math.round((totalScore / totalMax) * 100) : 0;
+  const inattentive = domainReport(INATTENTIVE, "inattentive-type ADHD traits");
+  const hyperImpulsive = domainReport(HYPER_IMPULSIVE, "hyperactive-impulsive ADHD traits");
+  const associated = domainReport(ASSOCIATED, "patterns often associated with ADHD");
 
   return {
     scoringVersion: SCORING_VERSION,
-    subtype,
-    totalScore, totalMax, totalPct,
+    subtype: subtypeFor(inattentive.pct - hyperImpulsive.pct),
+    totalScore: scoreOf(CORE), totalMax: maxOf(CORE), totalPct: percentOf(CORE),
     inattentive, hyperImpulsive, associated,
     // Additive: the 5-pattern breakdown (see buildPatternReport() above).
     // Existing fields above are untouched, so nothing already reading

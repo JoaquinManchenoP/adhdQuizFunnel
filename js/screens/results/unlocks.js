@@ -33,7 +33,7 @@ export function isLocalDev() {
 // [{ product, purchasedAt }] — product ids match the unlock buttons':
 // 'type_guide_<type>' | 'all_guides' | 'complete' | 'personal_profile' |
 // 'assessment_prep'
-export function getPurchases() {
+function getPurchases() {
   const list = read(PURCHASES_KEY, []);
   return Array.isArray(list) ? list : [];
 }

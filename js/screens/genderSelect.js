@@ -1,24 +1,6 @@
 /* ============================================================
-   Screen: genderSelect
-   ============================================================
-   T016 rebuild: this screen now implements the quiz-funnel-adhd-ui
-   skill's "accent-flip demographic screen" pattern verbatim (see
-   ~/.claude/skills/quiz-funnel-adhd-ui/SKILL.md, "Optional extension:
-   an accent-flip demographic screen" + references/components.md
-   section 10), instead of the old in-shell white-card question style.
-   It is deliberately NOT rendered through the shared
-   topbarHtml()/progressBlockHtml() chrome — js/main.js's render()
-   special-cases this screen and renders only this function's markup,
-   full-bleed. See js/main.js's render() and the CSS block in
-   index.html tagged "T016 — accent-flip demographic screen" for the
-   supporting pieces (fixed-position full-bleed shell + keyframes).
-
-   Deviation from the skill's accent-flip spec (flagged, per the
-   skill's own escalation rule): the pattern calls for every option row
-   to carry the same generic profile-outline icon in a pale-yellow
-   chip. Per explicit user request, those icon chips have been removed
-   — options are distinguished by label text only now, no emoji and no
-   icon.
+   Screen: genderSelect, the first one. Full-window yellow with its own
+   header, so js/main.js draws it without the shared top bar and progress bar.
    ============================================================ */
 
 export function renderGenderSelect(state) {

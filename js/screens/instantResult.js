@@ -5,8 +5,7 @@
 import { prefersReducedMotion } from '../utils.js';
 
 export function renderInstantResult(state) {
-  const score = state.partAScore();
-  const percent = Math.round((score / 24) * 100);
+  const percent = state.teaserPercent();
   const patternReport = state.buildPatternReport();
   const primaryPct = patternReport.pcts[patternReport.primary];
   const primaryTerm = state.PATTERN_LABELS[patternReport.primary];
@@ -75,8 +74,6 @@ export function animateResultGauge(percent) {
     if (t < 1) requestAnimationFrame(tick);
     else {
       numEl.textContent = percent + '%';
-      // T018: celebratory flourish fired only once the count-up above has
-      // fully finished — the count-up's own duration/easing are untouched.
       gauge.classList.add('gauge-pulse');
     }
   }

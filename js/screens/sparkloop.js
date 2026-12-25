@@ -20,7 +20,7 @@
    wiring this further.
    ============================================================ */
 
-export function renderSparkloop(state) {
+export function renderSparkloop() {
   return `
     <div class="fade-in">
       <h1 style="text-align:center;">One more thing</h1>

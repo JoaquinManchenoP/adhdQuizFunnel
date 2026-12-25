@@ -10,6 +10,10 @@ plus one Netlify Function.
   (render loop, event handlers); `js/state.js` owns quiz state and all
   scoring; `js/screens/*.js` and `js/components/*.js` render each screen;
   `js/analytics.js` sends PostHog events.
+- `js/subquiz/` + `executive-function.html`, `growth-check.html`,
+  `relationship-check.html`, `emotion-check.html` — the four sub quizzes
+  linked from the results page. `engine.js` runs all of them; each has its
+  own page file, `data-*.js` (questions and copy) and `visuals-*.js`.
 - `netlify/functions/subscribe.js` — server-side function that validates
   the submitted email, writes a full raw record to Netlify Blobs, and
   calls the beehiiv API to subscribe the reader (keeps the API key off

@@ -1,17 +1,5 @@
-/* ============================================================
-   Shared component: companion-character pose SVGs.
-   Genuinely reused across 2+ screens — poseIdleSvg is used on 2 of the
-   3 breather screens (js/screens/breather.js), and poseThinkingSvg is
-   used on the 3rd breather screen AND on the calculating screen
-   (js/screens/calculating.js) — so this lives in js/components/
-   rather than inside either screen file.
-
-   Inline, from the Companion.dc.html asset export plus new pose
-   variants authored for T007. Each pose is a self-contained
-   0-0-200-200 viewBox drawing; sized per call-site. Markup is
-   byte-for-byte identical to the pre-T014 inline <script> — only the
-   file location changed.
-   ============================================================ */
+/* The companion character, as inline SVG in two poses: thinking (calculating
+   screen, SparkLoop hand-off) and idle (thank-you and original results). */
 
 export function poseThinkingSvg(size) {
   return `<svg width="${size}" height="${size}" viewBox="0 0 200 200">

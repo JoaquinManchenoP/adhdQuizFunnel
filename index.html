@@ -66,10 +66,8 @@
 <script async src="https://js.sparkloop.app/embed.js?publication_id=pub_bbc2ad900d79" data-sparkloop></script>
 <style>
   :root {
-    /* ---- adhd-ui design system tokens (T013 reskin) — exact hex values
-       per the adhd-ui skill, used verbatim, never approximated. ---- */
+    /* adhd-ui design system tokens: exact hex values. */
     --accent: #ffd559;
-    --accent-alt-light: #ffe38a;
     --accent-alt-deep: #f5c53c;
     --ink: #2A2A2A;
     --ink-soft: #6b6b6b;
@@ -82,61 +80,29 @@
     --track: #F5F5F0;
     --chip-yellow: #FFF3C4;
     --chip-coral: #FFE9E5;
-    --chip-coral-deep: #FFDCD4;
     --chip-teal: #E9F5F1;
     --chip-blue: #DEE7FF;
-    --icon-inactive: #CFCFC7;
-    /* Data-viz warm secondary palette — added for T015, per the
-       quiz-funnel-adhd-ui skill's "Approved extension" section. Scoped
-       exception to the one-accent rule: used ONLY for data/stat fills
-       (bar-chart/progress-bar-stat fills), never for buttons/CTAs/nav,
-       which stay locked to --accent per the skill's own button rule.
-       --accent (#ffd559) and --accent-alt-deep (#f5c53c, single-highlight
-       value) are already defined above and are reused as the first/
-       highlight members of this rotation — only the 3 new hues below
-       were missing from the token set. */
+    /* Extra hues for chart fills only. Buttons, links and navigation use
+       --accent. */
     --dataviz-coral: #FF9B85;
     --dataviz-teal: #5EC8A8;
     --dataviz-periwinkle: #8CA3F5;
 
-    /* Marigold scale — LEFT UNCHANGED per T013 scope: this is the
-       companion character's own golden body-fill family (referenced
-       directly inside the pose SVGs), distinct from the app's UI-chrome
-       accent usage, which has been repointed to --accent above. */
+    /* Marigold scale: the companion character's golden body colors, used
+       inside its SVGs. */
     --marigold-50: #FFFAEA;
     --marigold-100: #FFF1C6;
     --marigold-300: #FEDD77;
     --marigold-500: #F5C22E;
     --marigold-700: #A67A0C;
     --marigold-800: #6E5008;
-    /* Teal accent scale — added for T011's marigold + teal restyle.
-       --teal-700 is kept (as the deep/contrast partner for --chip-teal,
-       see BREATHERS below); --teal-300/--teal-500 are no longer
-       referenced anywhere after this reskin (breather backgrounds now
-       use the adhd-ui chip-tint rotation) but are left defined, unused,
-       rather than deleted, since T013 is cosmetic-only. */
-    --teal-300: #7ED9C9;
-    --teal-500: #6FCF97;
     --teal-700: #2D9C8F;
-    /* Ink (neutral) scale — exact hex from design handoff. --ink-900 and
-       --ink-800 values were updated per T013 (see changelog) to
-       neutral charcoal tones matching adhd-ui's --ink, since their old
-       warm-tinted values are exactly the kind of near-black brown the
-       adhd-ui skill explicitly bans. --ink-50/--ink-200/--ink-300 are
-       left defined but are now unused dead tokens (their call sites were
-       repointed directly to --white/--card/--border/--input-border) —
-       not deleted, per this task's cosmetic/minimal-diff scope. */
+    /* Ink (neutral) scale */
     --ink-0: #FFFFFF;
-    --ink-50: #FBF8F3;
     --ink-100: #F5F5F0;
-    --ink-200: #E7DFD5;
-    --ink-300: #D2C7BA;
     --ink-900: #2A2A2A;
     --ink-800: #3A3A3A;
-    /* Character cheek color — was only ever a hardcoded SVG fallback
-       (var(--ripe-100, #FDE2D5)) with no explicit :root definition;
-       added here per T013 and set to adhd-ui's --chip-coral-deep value,
-       which the skill explicitly documents as "mascot cheeks." */
+    /* The companion character's cheeks */
     --ripe-100: #FFDCD4;
     /* ---- Spacing standard (use these, not one-off margins) ----
        --space-flow:  between paragraphs, and between a paragraph and a
@@ -146,10 +112,7 @@
                       introduces (e.g. the "What your scores mean" pill). */
     --space-flow: 28px;
     --space-label: 16px;
-    /* Semantic aliases — repointed per T013 to the adhd-ui token set
-       instead of the old warm ink/marigold scale. Aliases themselves are
-       kept (other rules reference these names) — only what they resolve
-       to has changed. */
+    /* Names other rules use for the tokens above. */
     --text-strong: var(--ink);
     --text-muted: var(--ink-soft);
     --text-subtle: var(--ink-faint);
@@ -160,127 +123,42 @@
     --radius-md: 14px;
     --radius-lg: 18px;
     --radius-pill: 999px;
-    /* Severity colors — adhd-ui doesn't define severity colors, so the
-       old saturated mint/coral/blue trio has been replaced (see
-       .band-badge below) with the adhd-ui chip-tint rotation. These raw
-       tokens are left defined, unused, rather than deleted (cosmetic/
-       minimal-diff scope) — kept only in case something outside this
-       audit still reads them. */
-    --mint: #8FE0A8;
-    --mint-ink: #1B4D33;
-    --coral: #F0AB8E;
+    /* Dark text partners for the coral and blue chips */
     --coral-ink: #6B3117;
-    --blue: #A9C7EA;
     --blue-ink: #1E3A5C;
   }
 
   * { box-sizing: border-box; }
 
   /* ============================================================
-     TASK-4 — canonical type scale.
-     Every font-size rule in this stylesheet (and every text-bearing
-     element in js/screens/*.js and js/components/*.js — none of them
-     carry an inline font-size anymore) draws from exactly these 5
-     steps. No inline font-size is permitted anywhere outside this
-     block; no new distinct font-size value should be introduced
-     without updating this comment. Dev panel buttons (#devPanel,
-     11px) are one documented exception — a developer-only tool,
-     never seen by a real user, out of scope for this scale. T020 adds
-     a second, deliberate exception (see that Heading/Interactive-label
-     entries below, and the T020 task block in TEAM_WORKFLOW.md for
-     full rationale): `.adhd-gender-h1` and `.adhd-gender-opt-label`
-     now intentionally run ABOVE the shared Heading/Interactive-label
-     steps, scoped to the genderSelect screen only. This was a direct,
-     explicit user decision (not inferred) made after live
-     `getComputedStyle` checks confirmed this screen's text was
-     byte-identical in size to the rest of the app, yet still visually
-     read as smaller — so the fix is a deliberate step up in this one
-     screen's numbers, not a bug in the shared scale.
+     Type scale. Every font size here and in the screens is one of these, and
+     there are no inline font sizes.
 
-     Display   — Fredoka, 700, 39px,        line-height: normal
-       Role: the one hero stat number in the product (`.gauge-percent`,
-       instantResult's score gauge). Deliberately the single oversized
-       outlier — nothing else competes with it for attention.
+       Display       Fredoka 700      39px  the score in the gauge
+       Heading       Fredoka 600      22px  line-height 1.3
+       Topbar title  Fredoka 600      16px
+       Interactive   Nunito 700-800   16px  options, buttons, email field
+       Body          Nunito 500-700   15px  line-height 1.5
+       Caption       Nunito 500-800   14px  fine print, labels
 
-     Heading   — Fredoka, 600, 22px,        line-height: 1.3
-       Role: THE primary heading on every one of the 8 funnel screens —
-       identical font-size/weight/line-height everywhere by design
-       (global `h1`, `.question-text`, `.breather-text`,
-       `.result-label`). Only color/margin/max-width/letter-spacing
-       vary per screen; the type itself never does.
-       EXCEPTION (T020): `.adhd-gender-h1` is bumped to 26px (weight
-       600, line-height 1.3 unchanged) — a deliberate, scoped deviation
-       from this step, not drift. See the note above.
-       EXCEPTION: `.question-text` (ageSelect/diagnosisStatus/question.js
-       — the actual quiz question prompts, several of which wrap to 2-3
-       lines) is bumped to line-height 1.45 so wrapped prompts are easier
-       to read; font-size/weight unchanged, and every other Heading-step
-       element (`h1`, `.breather-text`, `.result-label`) stays at 1.3 —
-       this is a deliberate, scoped deviation, not drift.
-
-     Topbar title — Fredoka, 600, 16px
-       Role: the small screen-title label in the shared topbar
-       (`.topbar .label`) — nav chrome, not a page heading, so it gets
-       its own (smaller) size on the same Fredoka family.
-
-     Interactive-label — Nunito, 700–800 (varies by element), 16px
-       Role: anything a user taps or types into as the primary action —
-       option-row labels (`.option`), primary button labels (`.btn`,
-       `.adhd-gender-continue`), and typed form input text
-       (`input[type="email"]`). Unified to one size per TASK-4 AC5
-       (option-rows and buttons were previously 2 sizes each); weight
-       is kept per-element since `.option` reads fine at 700 while the
-       two buttons were already 800.
-       EXCEPTION (T020): `.adhd-gender-opt-label` is bumped to 18px
-       (weight 800 unchanged) — a deliberate, scoped deviation from
-       this step, not drift. Note this also happens to restore the
-       exact pre-TASK-4-unification size `.option` used to carry. See
-       the note above.
-
-     Body      — Nunito, 500–700 (hint is bold), 15px, line-height 1.5
-       Role: supporting paragraph copy under a heading (`p.lede`,
-       `.lede.small` — the `.small` modifier now only adjusts margin,
-       since its old 15.5px duplicated this step) and the one bolded
-       inline hint (`.question-hint`).
-
-     Caption   — Nunito, 500–800 (varies by element), 14px
-       Role: every remaining fine-print/micro-copy element in the app —
-       `.disclaimer`, `.trust-row span`, `.field-label`,
-       `.locked-teaser-header`, `.metric-label-row`, `.gauge-caption`,
-       plus genderSelect's own `.adhd-gender-eyebrow`, `.adhd-gender-sub`,
-       and `.adhd-gender-skip a`. This is also the app-wide floor: 14px
-       is the smallest font-size anywhere outside the dev panel (TASK-4
-       AC6) — the skip link and eyebrow were previously 12px and the
-       genderSelect subtext was 13px; all three are raised to this step.
+     On purpose: .question-text has line-height 1.45, because prompts wrap to
+     2-3 lines. The first screen's title (26px) and options (18px) are larger,
+     because they looked small there. The dev panel uses 11px.
      ============================================================ */
 
-  /* Body background — adhd-ui backgrounds are white or --card, never a
-     warm off-white/cream (that's exactly the tone rule 2 of the skill
-     bans). Repointed from the old --ink-50 to --white per T013. */
+  /* Backgrounds are white or --card, never cream. */
   body {
     margin: 0;
     background: var(--white);
     color: var(--text-strong);
     font-family: 'Nunito', sans-serif;
-    /* TASK-2 fix: 100dvh (where supported) accounts for mobile browser
-       chrome collapsing/expanding, with 100vh kept as the fallback line
-       for browsers that don't understand dvh — the dvh line simply wins
-       by source order in browsers that do. */
+    /* dvh follows a phone browser's collapsing toolbar. vh is the fallback. */
     min-height: 100vh;
     min-height: 100dvh;
     position: relative;
     overflow-x: hidden;
     display: flex;
     justify-content: center;
-    /* TASK-2 fix: was `92px` bottom, reserved solely for the always-on
-       dev panel (see #devPanel below, now gated behind ?dev=1 in
-       js/main.js's initDevPanel()) — reclaimed down to 28px, mirroring
-       the existing top padding, now that production users never render
-       the panel. env(safe-area-inset-bottom) is deliberately NOT used
-       here: index.html's viewport meta has no `viewport-fit=cover`, so
-       the env() value would always resolve to 0 and do nothing — see
-       this task's submission for the full rationale (static value
-       chosen over a non-functional env() call). */
     padding: 28px 23px 28px;
   }
 
@@ -302,8 +180,6 @@
     color: var(--text-strong); padding: 0;
     display: flex; align-items: center;
     width: 25px; height: 25px;
-    /* T018: tap feedback added — this nav control had none before,
-       unlike every other tappable control in the app. */
     transition: transform .12s ease;
   }
   .topbar .back:active { transform: scale(0.88); }
@@ -314,16 +190,6 @@
   .topbar .spacer { width: 25px; }
 
   .progress-block { margin-bottom: 32px; }
-  .progress-label-row {
-    display: flex;
-    justify-content: space-between;
-    font-family: 'Nunito', sans-serif;
-    font-weight: 500;
-    font-size: 14px;
-    color: var(--text-muted);
-    margin-bottom: 7px;
-    min-height: 18px;
-  }
   .progress-track {
     height: 9px;
     border-radius: var(--radius-pill);
@@ -337,15 +203,6 @@
     transition: width 0.35s cubic-bezier(.4,0,.2,1);
   }
 
-  /* adhd-ui chip/icon squares are flat single-tint fills — no gradients. */
-  .icon-square {
-    width: 64px; height: 64px;
-    border-radius: var(--radius-md);
-    display: flex; align-items: center; justify-content: center;
-    margin-bottom: 23px;
-    background: var(--accent);
-  }
-  .icon-square.mint { background: var(--chip-teal); }
 
   h1 {
     font-family: 'Fredoka', sans-serif;
@@ -378,22 +235,10 @@
     line-height: 1.45;
     letter-spacing: -0.005em;
     color: var(--text-strong);
-    /* Standardized to 25px — the same question/subtitle-to-options gap
-       used everywhere else in the funnel (p.lede.small's own
-       margin-bottom, and .question-hint's below), so ageSelect's and
-       diagnosisStatus's gap to their first option/subtitle now matches
-       question.js's gap exactly. Previously 22px (itself trimmed from
-       28px by TASK-4 for 320x568 overflow); question.js's own
-       .question-text--tight modifier below overrides this anyway. */
+    /* 25px is the gap between a question and what follows it, on every
+       screen. */
     margin: 0 0 25px 0;
   }
-  /* Standardized to 25px (previously 10px, a TASK-2 overflow fix) to
-     match the same question-to-options gap used app-wide — see the base
-     .question-text rule above. Scoped to js/screens/question.js only;
-     this reopens some scroll on this screen's longest 3-line prompts at
-     the 320x568 floor, but matching the standard spacing was an explicit
-     ask and that floor already isn't scroll-free elsewhere (e.g.
-     ageSelect, 6 options, already overflows there). */
   .question-text.question-text--tight { margin-bottom: 25px; }
 
   .options { display: flex; flex-direction: column; gap: 11px; }
@@ -404,17 +249,8 @@
     font-size: 15px;
     line-height: 1.5;
     color: var(--ink);
-    /* top margin changed from -16px (which previously overlapped the
-       question text above). Adjacent block margins collapse to their
-       max, not their sum, so to make the visible gap above this hint
-       match the question-to-subtitle/options gap used everywhere else
-       in the app (now standardized to 25px — see the base
-       .question-text and .question-text--tight rules above) this needs
-       to be 25px outright, not stacked on top of
-       .question-text--tight's own margin-bottom. Live-verified via
-       getBoundingClientRect(). Bottom margin is 25px too, matching
-       p.lede.small's own margin-bottom (the subtitle-to-first-option
-       gap used on diagnosisStatus and every other subtitled screen). */
+    /* 25px on both sides, like the other question gaps. Neighboring margins
+       collapse to the larger one, so they don't add up. */
     margin: 25px 0 25px 0;
   }
 
@@ -439,10 +275,7 @@
     transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
   }
   .option:hover { transform: translateY(-1px); }
-  /* T018: press scale unified to -0.97 (was -0.99) to match the
-     adhd-opt press pattern used elsewhere in the app, so tap feedback
-     reads consistently app-wide; timing (0.15s, from the transition
-     rule above) is unchanged. */
+  /* Every tappable control shrinks to 0.97 when pressed. */
   .option:active { transform: translateY(0) scale(0.97); }
   .option:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .option.selected {
@@ -486,7 +319,6 @@
     cursor: pointer;
     transition: opacity 0.15s ease, transform 0.15s ease;
   }
-  /* T018: press scale unified to -0.97, matching .option/.adhd-opt. */
   .btn:active { transform: scale(0.97); }
   .btn.primary { background: var(--accent); color: var(--ink); }
   .btn.primary:disabled { opacity: 0.4; cursor: not-allowed; }
@@ -531,20 +363,11 @@
   }
   input[type="email"]:focus-visible { outline: none; border-color: var(--ink-900); border-width: 2px; }
 
-  /* TASK-4 fix (AC8): margin-bottom trimmed 23px->10px — scoped to
-     calculating only, closes its 320x568 overflow. */
+  /* Small gaps on the calculating screen, so it fits a 320x568 phone. */
   .calc-companion-icon { display: inline-block; margin-bottom: 10px; }
 
-  /* T018: companion/mascot entrance flourish. Applied to the calculating
-     screen's companion icon and the breather screen's illustration slot
-     (js/screens/calculating.js, js/screens/breather.js) — previously
-     those only appeared via the parent `.fade-in` wrapper's generic
-     opacity/translateY fade, with no animation of their own. Follows the
-     same base-opacity-0 + `animation ... both` pattern as `.adhd-fade`
-     above (see the reduced-motion override further down) rather than a
-     new pattern. Slight delay (.08s) so it plays just after the parent
-     fade-in starts, reading as a small sequenced "hello" instead of two
-     competing motions firing at once. */
+  /* Entrance of the character (calculating) and the illustration (breather).
+     The short delay lets the screen's own fade-in start first. */
   @keyframes charPopIn {
     0% { opacity: 0; transform: scale(.75); }
     60% { opacity: 1; transform: scale(1.05); }
@@ -552,8 +375,6 @@
   }
   .char-pop-in { opacity: 0; animation: charPopIn .5s cubic-bezier(.34,1.4,.64,1) .08s both; }
 
-  /* TASK-4 fix (AC8): margin-bottom trimmed 18px->13px (x6 rows) —
-     scoped to calculating only, closes its 320x568 overflow. */
   .metric-row { margin-bottom: 13px; }
   .metric-row:last-child { margin-bottom: 0; }
   .metric-label-row {
@@ -566,10 +387,6 @@
     margin-bottom: 7px;
   }
   .metric-track {
-    /* 10px height / 8px radius — matches the quiz-funnel-adhd-ui skill's
-       canonical "progress bar stat row" data-viz component spec
-       (references/components.md section 9) exactly. Was 8px height /
-       999px (pill) radius pre-T015. Scaled up ~15% for the larger UI pass. */
     height: 12px;
     border-radius: 9px;
     background: var(--ink-100);
@@ -609,14 +426,8 @@
     animation: breatherSkeletonPulse 1.4s ease-in-out infinite;
     transition: opacity 0.3s ease;
   }
-  /* .hide (toggled by breather.js once the <img> loads/errors) has to
-     turn the animation off, not just set opacity:0 — a *running*
-     CSS animation keeps winning the cascade over a plain opacity value
-     every frame (animations beat the base style regardless of
-     specificity), so a bare inline opacity:0 was silently overridden
-     back to ~1 on literally every tick and the skeleton never actually
-     went away. Stopping the animation here is what lets the opacity
-     transition below actually stick. */
+  /* breather.js adds .hide once the image has loaded or failed. The
+     animation has to stop too: a running animation overrides opacity. */
   .breather-img-skeleton.hide { animation: none; opacity: 0; }
   @keyframes breatherSkeletonPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
   @media (prefers-reduced-motion: reduce) { .breather-img-skeleton { animation: none; } }
@@ -668,33 +479,9 @@
   @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
 
   /* ============================================================
-     T016 — accent-flip demographic screen (genderSelect)
-     Per the quiz-funnel-adhd-ui skill's "Optional extension: an
-     accent-flip demographic screen" + references/components.md
-     section 10. This is the one other full-bleed, non-white screen in
-     the funnel (besides the — in this codebase, not literally
-     full-ink-bled — Loading screen concept): solid #ffd559, no shared
-     topbar/progress-bar chrome, always skippable. Scoped entirely to
-     `.adhd-*` classes so it can't collide with any other screen's
-     styling.
-
-     `.adhd-gender-screen` uses position:fixed to break out of the
-     app's normal centered/padded `.stage` column and go edge-to-edge
-     of the real viewport ("full-bleed"). Originally shipped with
-     `bottom:92px` to match the dev-panel reservation body's padding
-     carried at the time — TASK-2 reclaimed that (the dev panel is now
-     gated behind ?dev=1 instead of always-on, and body's own padding
-     no longer reserves 92px either), so this is `bottom:0` for true
-     edge-to-edge coverage. (D8, TASK-4: this paragraph previously still
-     asserted the pre-TASK-2 92px state as current — corrected.)
-
-     QA fix (post-T016): the full-bleed color is correct per spec, but
-     the *content* was also stretching edge-to-edge at wide viewports,
-     unlike every other screen which stays boxed at `.stage`'s
-     max-width:450px. `.adhd-gender-inner` now wraps the actual content
-     (header/body/CTA/skip) and is capped at max-width:450px, centered
-     via margin:auto, mirroring `.stage`. The outer `.adhd-gender-screen`
-     stays full-bleed for the background only.
+     First screen (genderSelect): full-window yellow, without the shared top
+     bar and progress bar. position:fixed takes it out of the centered
+     .stage column.
      ============================================================ */
   @keyframes adhd-fade-up { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
   @keyframes adhd-pulse-glow { 0%, 100% { transform: scale(1); opacity: .5; } 50% { transform: scale(1.2); opacity: .9; } }
@@ -705,23 +492,13 @@
   .adhd-opt { transition: transform .15s ease, box-shadow .15s ease; }
   .adhd-opt:active { transform: scale(.97); }
 
-  /* TASK-1 fix 1: html/body background is painted yellow ONLY while
-     genderSelect is mounted (class toggled in js/main.js's render()),
-     so iOS overscroll/bounce beyond the fixed .adhd-gender-screen box
-     (and the reserved bottom safe-zone below it) shows yellow instead
-     of the global white body background. The unscoped `body{...}`
-     rule above is left completely untouched; these rules only win via
-     higher selector specificity when `.adhd-gender-active` is present,
-     and are removed the instant the user advances or skips. */
+  /* The page itself is yellow only while genderSelect shows (class set in
+     js/main.js), so overscroll on iPhones doesn't reveal white. */
   html.adhd-gender-active { background: #ffd559; }
   html.adhd-gender-active body { background: #ffd559; }
 
   .adhd-gender-screen {
     position: fixed;
-    /* TASK-2 fix: was `bottom:92px`, reserved for the always-on dev
-       panel (now gated behind ?dev=1) — reclaimed to true edge-to-edge,
-       exactly the "known follow-up" already flagged in this block's
-       original T016 comment above. */
     top: 0; left: 0; right: 0; bottom: 0;
     background: #ffd559;
     display: flex;
@@ -729,9 +506,7 @@
     overflow-y: auto;
     z-index: 20;
   }
-  /* QA fix: wraps the screen's real content and caps it at .stage's
-     max-width:450px, centered — the outer .adhd-gender-screen remains
-     full-bleed for the background color only. */
+  /* The background fills the window. The content keeps .stage's 450px width. */
   .adhd-gender-inner {
     width: 100%;
     max-width: 450px;
@@ -742,14 +517,7 @@
     box-sizing: border-box;
   }
   .adhd-gender-header {
-    /* TASK-2 fix (R5/C6): top padding trimmed 26px->16px, one of several
-       small .adhd-gender-* only reductions closing the shell's internal
-       overflow at 360x640 now that bottom:0 reclaims the dev-panel gap —
-       first-page-scoped, doesn't touch any shared rule or TASK-1's four
-       protected fixes (icon removal, background scoping, button color,
-       the two >=24px CTA/skip gaps).
-       TASK-4 fix (AC8/PC2): trimmed further, 16px->8px, to re-close the
-       320x568 floor after the AC6 floor-raise below added height back. */
+    /* The tight spacing on this screen makes it fit a 320x568 phone. */
     padding: 8px 24px 0 24px;
     display: flex;
     align-items: center;
@@ -768,8 +536,6 @@
   }
   .adhd-gender-back:focus-visible { outline: 2px solid #2A2A2A; outline-offset: 2px; }
   .adhd-gender-body {
-    /* TASK-2 fix (R5/C6): top padding + inter-item gap both trimmed.
-       TASK-4 fix (AC8/PC2): trimmed further to re-close 320x568. */
     padding: 6px 24px 0 24px;
     display: flex;
     flex-direction: column;
@@ -782,25 +548,17 @@
     background: #ffffff;
     width: fit-content;
     margin: 0 auto;
-    /* TASK-4 fix (AC6): padding trimmed 8px/14px->4px/10px to help offset
-       the font-size floor-raise below (12px->14px, Caption step), and
-       further to re-close 320x568 (AC8/PC2). */
     padding: 4px 10px;
     border-radius: 100px;
     font-family: 'Nunito', sans-serif;
     font-weight: 800;
-    /* TASK-4 fix (AC6): was 12px — below the 14px floor and the only
-       tappable-adjacent decorative text in the funnel under 14px. Now
-       the Caption step (14px). */
     font-size: 14px;
     color: #2A2A2A;
   }
   .adhd-gender-heading { text-align: center; }
   .adhd-gender-h1 {
     font-family: 'Fredoka', sans-serif;
-    /* T020: deliberate, scoped exception to the shared 22px Heading step
-       — see the "canonical type scale" comment block (~line 131) for the
-       full rationale. Bumped 22px->26px. */
+    /* Above the shared type scale on purpose: see the note at the scale. */
     font-size: 26px;
     font-weight: 600;
     margin: 0;
@@ -809,22 +567,13 @@
   }
   .adhd-gender-sub {
     font-family: 'Nunito', sans-serif;
-    /* TASK-4 fix (AC6): Caption step (was 13px, below the floor). */
     font-size: 14px;
     color: #6b5a12;
     font-weight: 700;
-    /* TASK-4 fix: line-height trimmed 1.6->1.5 to help offset the
-       font-size floor-raise above; top margin trimmed further for
-       320x568 (AC8/PC2). */
     line-height: 1.5;
     margin: 3px 0 0 0;
   }
-  /* Post-icon-removal redesign: this was a flex column of thin icon+label
-     rows — once the per-option profile icon was removed (user request),
-     those rows read as cramped, undersized tap targets. Rebuilt as a 2x2
-     grid of large centered cards instead, each one a proper tappable
-     surface in its own right rather than a thin strip. Scoped entirely to
-     `.adhd-gender-*` — no other screen's option/card styling is touched. */
+  /* A 2x2 grid of large cards, so each option is easy to tap. */
   .adhd-gender-options {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -853,11 +602,7 @@
   .adhd-gender-opt-label {
     font-family: 'Nunito', sans-serif;
     font-weight: 800;
-    /* T020: deliberate, scoped exception to the shared 16px
-       Interactive-label step — see the "canonical type scale" comment
-       block (~line 131). Bumped 16px->18px (this is also exactly the
-       pre-TASK-4-unification size `.option` used to carry, so it's a
-       restoration, not an arbitrary new value). */
+    /* Above the shared type scale on purpose: see the note at the scale. */
     font-size: 18px;
     color: #2A2A2A;
     text-align: center;
@@ -875,23 +620,15 @@
     font-family: 'Nunito', sans-serif;
     font-weight: 800;
     font-size: 16px;
-    /* TASK-4 fix (AC8/PC2): trimmed 17px->14px to help re-close 320x568.
-       Does not change the >=24px gaps on either side of this button
-       (TASK-1 AC10/11) — those are governed by the surrounding
-       .adhd-gender-cta/skip wrapper padding and the spacer's
-       min-height, neither of which is touched here. */
     padding: 14px;
     border-radius: 18px;
     cursor: pointer;
   }
-  /* T018: aligned to -0.97 for app-wide press-feedback consistency. */
   .adhd-gender-continue:active { transform: scale(.97); }
   .adhd-gender-continue:focus-visible { outline: 2px solid #ffd559; outline-offset: 2px; }
   .adhd-gender-skip { padding: 0 24px 26px 24px; text-align: center; flex-shrink: 0; }
   .adhd-gender-skip a {
     font-family: 'Nunito', sans-serif;
-    /* TASK-4 fix (AC6): was 12px — the only interactive/tappable element
-       in the app under 14px, a real accessibility defect. Caption step. */
     font-size: 14px;
     font-weight: 800;
     color: #6b5a12;
@@ -1086,12 +823,7 @@
     background: conic-gradient(var(--accent) var(--gauge-pct), var(--ink-100) var(--gauge-pct));
   }
   .gauge-outer.animating { transition: --gauge-pct 1.1s cubic-bezier(.34,1.1,.64,1); }
-  /* T018: celebratory flourish fired once by js/screens/instantResult.js's
-     animateResultGauge() the instant its own count-up rAF loop finishes —
-     the count-up's duration/easing above are untouched; this only adds a
-     `.gauge-pulse` class after the fact, so it can never affect the
-     score reveal's timing. Ring-shadow radiates out from the accent
-     color and fades as the ring settles back to scale(1). */
+  /* One pulse of the ring, added by instantResult.js when its count-up ends. */
   @keyframes gaugeCompletePulse {
     0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(245,197,60,.55); }
     55% { transform: scale(1.045); box-shadow: 0 0 0 12px rgba(245,197,60,0); }
@@ -1117,9 +849,7 @@
     font-family: 'Fredoka', sans-serif;
     font-weight: 600;
     font-size: 22px;
-    /* TASK-4 fix (AC4): explicit line-height added so this computes
-       identically to every other screen's Heading step (it previously
-       relied on the font's own default, which isn't guaranteed equal). */
+    /* Set explicitly so it matches the other headings. */
     line-height: 1.3;
     text-align: center;
     color: var(--text-strong);
@@ -1147,9 +877,7 @@
     margin-bottom: 12px;
   }
   .locked-teaser-header svg { color: var(--text-muted); flex-shrink: 0; }
-  /* Skeleton bars: 4px radius exactly, NOT a pill — this was a real
-     discrepancy from an earlier pass, corrected here. Scaled up ~15%
-     for the larger UI pass. */
+  /* Skeleton bars: 4px corners, not pills. */
   .skeleton-bar { height: 12px; background: var(--ink-100); border-radius: 5px; }
   .skeleton-bars { display: flex; flex-direction: column; gap: 9px; }
 
@@ -1208,12 +936,8 @@
     margin: 9px 0 0;
   }
 
-  /* Formal fine-print disclaimer, instantResult only — sits below the
-     email-capture card, caption type-step per the scale note above
-     (.disclaimer was already reserved there, now actually used).
-     Deliberately plainer than .trust-row (no icon, tighter line-height,
-     left-aligned like real terms copy) so it reads as legal fine print
-     rather than another friendly aside. */
+  /* Fine print under the email card on instantResult. Plainer than .trust-
+     row on purpose. */
   .disclaimer {
     font-family: 'Nunito', sans-serif;
     font-weight: 500;
@@ -1302,17 +1026,9 @@
     .progress-fill { transition: none; }
     .gauge-outer.animating { transition: none; }
     ::view-transition-old(quiz-card), ::view-transition-new(quiz-card) { animation: none; }
-    /* T016 — accent-flip demographic screen: entrance/glow/shimmer become
-       instant/static, same pattern as every other animation above. */
     .adhd-fade { animation: none; opacity: 1; }
     .adhd-glow { animation: none; }
     .adhd-shimmer { animation: none; }
-    /* T018: press-feedback transforms (all now unified to the same
-       -0.97 scale, see rules above) and the two new entrance/completion
-       flourishes all become instant/static here — .option:active and
-       .btn:active are pre-existing rules this task modified the scale
-       value of, so they're folded into this list now too rather than
-       left as a gap, per this task's "no exceptions" requirement. */
     .adhd-opt:active, .adhd-gender-continue:active, .option:active, .btn:active, .topbar .back:active { transform: none; }
     .char-pop-in { animation: none; opacity: 1; }
     .gauge-outer.gauge-pulse { animation: none; }

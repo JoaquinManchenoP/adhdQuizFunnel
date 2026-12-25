@@ -424,4 +424,121 @@ export const inattentiveData = {
       },
     ],
   },
+  // Executive Dysfunction (Section Six). Copy approved by the user on
+  // 2026-12-23; every research claim is sourced in .build/research.md
+  // (peer-reviewed studies, research institutes and hospitals only).
+  // `areas` are scored from the saved pattern scores: `key` is the
+  // pcts key (paralysis / time / overload); `name` starts the level line.
+  executive: {
+    intro: [
+      "You know exactly what needs doing. The email is short, the form takes five minutes, and still you can't make yourself start. Then a deadline appears and suddenly you can work for hours without a break. This gap between knowing and doing is what people mean by executive dysfunction. Executive functions are the mental skills that help you manage your thoughts and actions, such as planning and holding information in mind. Executive dysfunction is one of the key features of ADHD, and it isn't laziness or a lack of care.",
+      "Research helps explain why it feels this way. In adults with ADHD, lower motivation has been linked to differences in the brain's reward system, and rewards that are far away tend to feel smaller than they are. This may be why a task due next month can feel impossible today. Studies also find that many adults with ADHD judge time less accurately and hold less in mind at once. People often struggle far more in everyday life than lab tests show. These are practical problems, and practical tools help.",
+    ],
+    lists: [
+      {
+        heading: "Your Strengths",
+        icon: "ok",
+        items: [
+          { title: "Deadline Energy", text: "When time runs short, you can do in one evening what others spread across a week." },
+          { title: "Instant Momentum", text: "When a task catches your interest, you're halfway through before others have finished planning." },
+          { title: "Creative Workarounds", text: "Standard systems rarely fit you, so you've learned to build your own." },
+          { title: "Improvisation", text: "When a plan falls apart, you can make a new one on the spot." },
+          { title: "Seeing the Shortcut", text: "You often spot the quickest route to the finish that careful planners miss." },
+          { title: "Strong Finishes", text: "With the finish line in sight, you can pull scattered pieces into something good." },
+          { title: "Bursts of Productivity", text: "On a good day, you can clear a backlog in a few focused hours." },
+          { title: "Flexible Thinking", text: "You adjust quickly when priorities change halfway through the day." },
+          { title: "Spotting Wasted Effort", text: "Dull routines bother you, so you notice when a process could be simpler." },
+          { title: "Knowing What Works for You", text: "Years of trial and error have shown you which tricks keep you on track." },
+        ],
+      },
+      {
+        heading: "Your Weaknesses",
+        icon: "warn",
+        locked_free: 2,
+        locked_copy: "Get your personal profile to see {n} more weaknesses.",
+        items: [
+          { title: "Stuck Before the First Step", text: "You can sit in front of a task for an hour, wanting to begin and not beginning." },
+          { title: "Waiting for Urgency", text: "Until a deadline is close, important tasks can feel strangely impossible to start." },
+          { title: "Distant Deadlines", text: "A deadline three weeks away can feel unreal until it's three days away." },
+          { title: "Overfull Days", text: "You plan as if everything will go perfectly, so your to-do list rarely fits the day." },
+          { title: "Switching Gears", text: "Moving from one task to the next can take a surprising amount of effort." },
+          { title: "Holding Steps in Mind", text: "Following several steps in your head is tiring, and one of them often drops out." },
+          { title: "The Final Step", text: "The filing, sending or tidying up at the end is often where a job stops." },
+          { title: "Lost Essentials", text: "Keys, phone and wallet can vanish in the time it takes to put them down." },
+          { title: "Planning Fatigue", text: "Breaking a big project into steps can feel like a project of its own." },
+          { title: "Missed Payments", text: "Bills and forms slip through, not because you can't pay, but because you forget." },
+        ],
+      },
+    ],
+    areas: [
+      {
+        key: "paralysis",
+        heading: "Getting Started",
+        name: "Getting started",
+        levels: {
+          low: "Your answers suggest that starting tasks is usually manageable for you. You may still stall on the dull or vague ones, but most of the time you can get going without waiting for pressure.",
+          moderate: "Your answers suggest that starting is sometimes a real hurdle. Tasks you find interesting are easy to begin, while boring or unclear ones can sit untouched until a deadline forces the issue.",
+          high: "Your answers suggest that getting started is one of your biggest daily hurdles. Even tasks you care about can sit untouched for days, and the waiting often feels worse than the task itself.",
+        },
+        body: [
+          "Starting a task asks your brain for effort before it offers any reward. In adults with ADHD, research has linked lower motivation to differences in the brain's reward system, and rewards far in the future tend to feel smaller. So a deadline next month barely registers, while a deadline tonight finally creates enough pressure to begin. This may be part of why interest and urgency often work better for you than willpower alone.",
+        ],
+        tryLead: "Here are five ways to make starting easier:",
+        try: [
+          "Shrink the first step until it feels almost too small, such as opening the document.",
+          "Make an if-then plan: “If it's 9:00, then I open the report.”",
+          "Set a timer for ten minutes and allow yourself to stop when it rings.",
+          "Create a nearer deadline by telling someone when you'll send it.",
+          "Pair a dull task with something you enjoy, like music or a favourite drink.",
+        ],
+        closing: "Once you've started, it's often easier to keep going than you expected. The hardest part is usually the first few minutes, so put your effort there.",
+      },
+      {
+        key: "time",
+        heading: "Time Awareness",
+        name: "Judging time",
+        levels: {
+          low: "Your answers suggest that you usually have a fair sense of time. You may lose track when you're absorbed in something, but you can generally plan your day and arrive when you meant to.",
+          moderate: "Your answers suggest that time slips away from you fairly often. You may misjudge how long tasks take, or look up and find that an hour has gone.",
+          high: "Your answers suggest that judging time is a major challenge for you. Tasks often take far longer than planned, and deadlines can seem far away until they're suddenly here.",
+        },
+        body: [
+          "Research shows that people with ADHD often estimate and track time less accurately than others. In adults the findings are mixed, but many studies find real differences in how time is judged and managed. Time can feel like it has only two settings: now and not now. Anything in “not now” is easy to ignore, until it becomes “now” all at once.",
+        ],
+        tryLead: "Here are five ways to make time easier to see:",
+        try: [
+          "Use a clock you can see, ideally one that shows time passing, such as an analogue clock or a visual timer.",
+          "Write down how long tasks actually take for a week, then use those numbers when you plan.",
+          "Add half as much time again to every estimate.",
+          "Set alarms for when to leave, not just for when to arrive.",
+          "Put every appointment in one calendar and check it at the same time each day.",
+        ],
+        closing: "Better timekeeping doesn't depend on trying harder. It comes from making time visible, so you don't have to feel it.",
+      },
+      {
+        key: "overload",
+        heading: "Keeping Track",
+        name: "Keeping track of things",
+        levels: {
+          low: "Your answers suggest that keeping track of things is mostly manageable for you. Things slip now and then, but you usually notice before they cause real problems.",
+          moderate: "Your answers suggest that things slip through the cracks fairly often. You may lose items you use every day, or forget a task the moment something else needs your attention.",
+          high: "Your answers suggest that keeping track of tasks, items and details is a constant strain. A lot of your energy may go into finding things, remembering things and fixing what was forgotten.",
+        },
+        body: [
+          "Working memory is the mental space where you hold information while you use it, such as a phone number or the next step in a task. A review of 38 studies found that working-memory differences in ADHD continue into adulthood. When that space fills up quickly, anything you don't write down or see in front of you is easy to lose. It doesn't mean you're careless. It usually means your memory works better with support from outside your head.",
+        ],
+        tryLead: "Here are five ways to take the load off your memory:",
+        try: [
+          "Keep one task list and one calendar, and use them every day.",
+          "Give your keys, wallet and phone one fixed home near the door.",
+          "Write a task down the moment you think of it, before something else arrives.",
+          "Break big projects into steps and write each step down.",
+          "Set up automatic payments for regular bills.",
+        ],
+        closing: "The aim isn't to remember more. It's to need to remember less. Every system you put outside your head frees up space for the things you actually want to think about.",
+      },
+    ],
+    areas_locked_copy: "Get your personal profile to see your full results for {n} more areas.",
+    note: "This is not a diagnosis. Only a qualified professional can assess ADHD.",
+  },
 };

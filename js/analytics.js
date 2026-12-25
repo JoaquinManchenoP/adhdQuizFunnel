@@ -49,9 +49,6 @@ export function track(event, props = {}) {
 
 // Order of the funnel, used for the `step` property so the dashboard
 // can sort screens without hard-coding names.
-// T017: the standalone emailCapture screen was folded into instantResult
-// (the email form now renders inline there instead of on its own step),
-// so it's removed from this ordering too.
 const STEP_ORDER = ['genderSelect', 'ageSelect', 'diagnosisStatus', 'question', 'breather', 'calculating', 'instantResult', 'results', 'thankYou'];
 
 let lastScreenKey = null;
