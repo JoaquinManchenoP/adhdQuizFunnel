@@ -11,6 +11,7 @@ const STORAGE_PREFIX = 'adhdQuizResult_';
 const SESSION_ID_KEY = 'adhdQuizResultId';
 const URL_ID_PARAM = 'r';
 const URL_SHARED_PARAM = 'shared';
+const URL_TYPE_PARAM = 'type';
 
 function randomId() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -42,6 +43,25 @@ export function loadResultSnapshot(id) {
   } catch (e) { return null; }
 }
 
+// The result saved last in this browser, or null. This is also how the page
+// knows whether someone has taken the quiz: main.js saves one as soon as their
+// email is accepted. A placeholder until there is a real check (by email, on
+// the server): anyone can edit or clear their browser's storage.
+export function latestResultSnapshot() {
+  let latest = null;
+  try {
+    for (const key of Object.keys(localStorage)) {
+      if (!key.startsWith(STORAGE_PREFIX)) continue;
+      const snapshot = loadResultSnapshot(key.slice(STORAGE_PREFIX.length));
+      if (snapshot?.pcts && (!latest || (snapshot.savedAt || 0) > (latest.savedAt || 0))) latest = snapshot;
+    }
+  } catch (e) { /* storage unavailable */ }
+  return latest;
+}
+
+export function currentUrlTypeKey() {
+  return new URLSearchParams(location.search).get(URL_TYPE_PARAM);
+}
 export function currentUrlResultId() {
   return new URLSearchParams(location.search).get(URL_ID_PARAM);
 }
@@ -52,11 +72,4 @@ export function isSharedModeUrl() {
 export function logResultEvent(event, data) {
   try { track(event, data); } catch (e) { /* analytics must never break the page */ }
   console.info(`[results] ${event}`, data);
-}
-
-// Any `?r=<id>` link has to open on the results screen. Called when results.js
-// loads, which is before js/main.js restores its saved state and renders, so
-// main.js reads this screen back. (`&shared=1` only picks the variant.)
-export function installSharedModeRouting(State) {
-  if (currentUrlResultId()) State.setScreen('results');
 }

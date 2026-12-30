@@ -25,6 +25,7 @@ export const inattentiveData = {
   typeLabel: 'Inattentive',
 
   hero: {
+    image: 'assets/quiz-art/inattentive-hero.svg', // drawn by scripts/build-quiz-art.py
     // hook: currently unused by template.js (dead field), kept in sync
     // with the reference's own hero subtitle anyway for consistency.
     hook: "A closer look at your daily habits, work, growth, and relationships.",

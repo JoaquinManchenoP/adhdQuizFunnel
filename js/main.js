@@ -19,7 +19,7 @@ import { renderCalculating, animateCalculatingScreen } from './screens/calculati
 import { renderInstantResult, animateResultGauge } from './screens/instantResult.js';
 import { renderSparkloop } from './screens/sparkloop.js';
 import { renderThankYou } from './screens/thankYou.js';
-import { renderResults } from './screens/results.js';
+import { renderResults, urlOpensResults, saveQuizResult } from './screens/results.js';
 import { prefersReducedMotion, hydrateIcons } from './utils.js';
 import { poseThinkingSvg } from './components/companion.js';
 import { track, trackScreen, trackQuizStarted, secondsSinceStart, utm } from './analytics.js';
@@ -94,7 +94,8 @@ function render() {
     apply();
   }
   hasRenderedOnce = true;
-  trackScreen(State.screen, State.qIndex);
+  // The blurred page for people who haven't taken the quiz isn't a results view.
+  trackScreen(document.querySelector('.rp-gate') ? 'resultsGate' : State.screen, State.qIndex);
   if (State.screen === 'instantResult') {
     if (!quizCompletedTracked) {
       quizCompletedTracked = true;
@@ -227,6 +228,7 @@ async function submitEmail(e) {
     }
     track('email_submitted', { subtype: s.subtype, seconds_to_submit: secondsSinceStart() });
     State.setSubmittedEmail(email);
+    saveQuizResult(State);
     // No render() here: SparkLoop takes over from the hand-off screen.
   } catch (err) {
     console.error('[subscribe] error:', err);
@@ -275,6 +277,7 @@ function devForcePattern(key) {
 }
 function devForceType(key) {
   State.devForceType(key);
+  saveQuizResult(State);
   State.setSubmittedEmail('dev@example.com');
   goTo('results');
 }
@@ -298,6 +301,7 @@ Object.assign(window, {
 // stays on the same screen. Must run before the SparkLoop check below, whose
 // screen wins.
 State.restore();
+if (urlOpensResults()) State.openScreen('results');
 
 // SparkLoop sends people back here with ?from=sparkloop. index.html covers the
 // page (#sparkloopReturnMask) until the first render below is done.

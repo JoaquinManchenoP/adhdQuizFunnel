@@ -34,12 +34,12 @@ What makes it recognisable:
 - **White pages with a soft tinted header** that ends in a gentle wave.
 - **One warm yellow (`#FFD559`)** for every main button, progress bar and selected answer.
 - **Big, rounded headings (Fredoka)** above quiet, very readable text (Inter).
-- **Small block-built 3D scenes** in yellow, coral, teal and periwinkle blue, often with one tiny person.
-- **Results drawn as objects**: a garden, a landscape, bridges, thermometers. The shape of the object follows the person's score.
+- **Hand-drawn ink scenes**, the same ones as in the guides, in yellow, coral, teal and periwinkle blue.
+- **Results drawn simply**: flat bars, thermometers, roots. The size follows the person's score.
 - **Lots of white space.** One idea at a time, short text, wide gaps between sections.
 - **Generous rounding everywhere**, with very few hard edges and very few outlines.
 
-The controls people use (buttons, answers, menus) are **flat and simple**. The 3D and the playfulness belong in the illustrations and charts. Keep that split: it is what stops the pages from feeling busy.
+The controls people use (buttons, answers, menus) are **flat and simple**. The playfulness belongs in the illustrations. Keep that split: it is what stops the pages from feeling busy.
 
 ---
 
@@ -187,7 +187,6 @@ Rules:
 | Element | Shadow |
 |---|---|
 | Entry window | `0 18px 50px rgba(0,0,0,.13), 0 2px 8px rgba(0,0,0,.05)` |
-| Turn-over cards | `0 14px 30px rgba(110,80,8,.14)` (warm brown, not grey) |
 | Plan box | `0 10px 0 #FEDD77` (a solid edge, no blur) |
 
 **Breakpoints:** 720px (header, charts and picture-plus-text go to two columns), 900px (question cards go to two columns), 1024px (side menu appears).
@@ -269,9 +268,9 @@ This is the most used control, so it is deliberately plain. **It is the same in 
 
 **Order of sections:**
 
-1. **Overview**: the main result in one sentence, then the large 3D chart with its numbered list.
+1. **Overview**: the main result in one sentence, then the bar chart with the hardest part at the top.
 2. **By area of life**: the same answers sorted by situation or people, with its own kind of chart.
-3. **Turn-over cards**: up to six, chosen from the person's own answers.
+3. **Label cards**: up to six, chosen from the person's own answers.
 4. **Five skill sections**, from the strongest score to the weakest. All use the pattern below.
 5. **The hidden part**: something the person may not have noticed, with a large picture.
 6. **First step**: one small thing to do now, plus something to copy or use.
@@ -284,10 +283,10 @@ This is the most used control, so it is deliberately plain. **It is the same in 
 1. h2 and the bold result sentence
 2. Meter with the score
 3. Illustration on the left, a short personal text on the right
-4. A paragraph of research with numbered sources
-5. Highlight box with one big number
+4. A short paragraph with numbered sources
+5. Highlight box, only if the fact helps the reader
 6. "What's easy to miss" (left out when the score is low)
-7. "Things to Try Now": one lead line and four tips
+7. "Things to try now": three or four tips
 
 ---
 
@@ -297,24 +296,21 @@ This is the most used control, so it is deliberately plain. **It is the same in 
 
 **Quiet button.** The same shape, white, with a 1px `#D9D9D2` border. Hover: `#FFFAEA`. For "Copy", "Retake" and similar.
 
-**Meter.** At most 560px wide. The bar is 14px high with an 8px radius, filled in the level colour, with two thin white marks at 40% and 60%. The score is on the right in Fredoka 28px.
+**Meter.** At most 560px wide. The bar is 14px high with an 8px radius, filled in the level colour. The score is on the right in Fredoka 28px.
 
 **Highlight box (big number).** Background `#FFF1C6`, radius 18px, padding 22px 26px. The number is on the left in Fredoka 34px, yellow 800, with one plain sentence and its source on the right.
 
 **Tips.** No bullets. Each tip starts with a 32px square tile (radius 10px, `#E9F5F1`) holding a teal arrow (`#2D9C8F`). 14px between tips. One or two sentences each, starting with a verb.
 
-**Illustration box.** Background `#FFFAEA`, radius 22px, padding 22px. The scene is 230px high, with a centred caption that says how to read it: "The higher your score, the fewer steps it takes to reach the top."
+**Illustration.** The picture fills its column and has a 22px radius. A short caption below says what it shows: "How many steps it takes to get from calm to upset."
 
-**Chart box.** Radius 24px, border 1px `#F3E8C6`, background from `#FFFAEA` at the top to white at 85%. Title and one line of instructions on top. The chart is on the left, with the numbered list on the right.
+**Chart box.** Radius 22px, background `#FFFAEA` or the page tint. Title and one line on how to read it on top.
 
-**Numbered list next to a chart.** Each row is a 34px tile (radius 10px, in the level colour, with the number), the name in bold 16px, a short word for the level in 14px grey, and the score in Fredoka 24px on the right. Hovering a row turns it `#FFF1C6` and fades the other shapes in the chart. The row links to its section.
+**Bar row.** Name in Fredoka 19px (a link to its section), score in Fredoka 24px on the right, an 18px bar in the level colour, and one plain sentence below. The first row can have the ink tag "Start here".
 
-**List with scores.** Rows with 18px padding and a 1px line between them. Fredoka 20px title, score on the right, a sentence below, then one bold sentence with the personal detail. If it belongs to a drawing, start each row with a 30px black circle with a white number.
+**List with scores.** Rows with 18px padding and a 1px line between them. Fredoka 20px title, score on the right, a sentence below, then one bold sentence with the personal detail. Leave the score out if the chart above already shows it.
 
-**Turn-over cards.** Grid with columns of at least 250px and 18px gaps. Cards are 268px high with a 20px radius.
-- Front: a diagonal gradient (150°) in the page's colour, a small label on top, a short quote in Fredoka 28px in the middle, "Turn over ↻" at the bottom.
-- Back: white with a 2px border in the page's colour, a small label, and two or three sentences at 15.5px.
-- Hover tilts the card by 12°. A click turns it in 0.65s with a slight bounce.
+**Label cards.** Grid with columns of at least 280px and 18px gaps, 20px radius. The label ("You're overreacting.") is on top in the page's card colour, and the fairer reading is below it. Everything is visible, nothing to click.
 
 **Plan box.** Background `#FFF1C6`, radius 22px, padding 30px, and a solid `#FEDD77` edge below it. It holds one "If..., then..." sentence in Fredoka 24px and a "Copy my plan" button.
 
@@ -332,72 +328,47 @@ This is the most used control, so it is deliberately plain. **It is the same in 
 
 ## 9. Illustrations
 
-This is the signature of the style. Everything is built from **simple blocks seen from above at an angle** (isometric view), like wooden toys.
+The quiz pages use the **same ink drawings as the guides**. The picture rules are in `../adhdGuideKit/ART.md`, and the drawing kit is in `../emotionsGuide/gfx.py` and `ink.py`.
 
-**How they are built**
-
-- True isometric: x and y run at 30°, z goes straight up. No perspective.
-- One base colour per block, with three flat shades: **top 15% lighter, left side 14% darker, right side 30% darker**. The light always comes from above left.
-- No outlines, textures or gradients on the blocks. No shadow, except a soft oval under people.
-- Blocks sit on a **teal platform** (`#5EC8A8`), often with a pale teal top (`#A9E3D0`).
-- Most blocks are yellow (`#FFD559` and `#F5C22E`, alternating). Coral marks the important or highest part. Periwinkle is for the person.
-- **Missing things are "ghost" blocks**: 45% white fill with a dashed `#A67A0C` line. Use them for lost planks, forgotten items or levels not reached.
-- One scene has one idea and about 5 to 40 blocks.
-
-**The person.** Very simple: a rounded cone for the body, a round head (`#FFDCD4`) and a dark cap of hair (`#3A3A3A`). No face, arms or legs. The user is always periwinkle; other people are coral, gold or teal.
-
-**The scene follows the score.** The drawing isn't decoration. It changes with the number:
+- Hand-drawn dark line (`#3A2C33`), flat colours, a soft shape in one pale colour behind the scene. No gradients, blocks seen from an angle or 3D.
+- Only the seven approved people. The reader is always the same person in periwinkle.
+- Missing things are drawn with a dashed line: a forgotten promise, an empty place, a step that isn't there yet.
+- One scene has one idea, and it must be clear at phone size.
+- Every skill has **three versions**: little strain, moderate and high. The page picks the one that fits the score. One thing changes between them, such as the height of the wall, the number of letters or the length of the slope.
+- `scripts/build-quiz-art.py` makes all of them, plus their alt texts. Change the script, never the SVG files.
 
 | Idea | What changes with the score |
 |---|---|
-| Quick reactions | Fewer steps to reach the top of a staircase |
+| Quick reactions | Fewer steps to the top |
 | Slow recovery | A longer slope back down |
-| Listening | More missing planks between two people |
-| Conflict | A wider gap between two islands |
-| Self-belief | More solid blocks under the person |
-| Hidden effort | A larger mass below the surface (iceberg, volcano) |
+| Listening | Less of what was said arrives |
+| Conflict | A wider gap between two people |
+| Self-belief | Firmer ground under the person |
+| Hidden effort | A larger part below the surface |
 
-To invent a new one: name the feeling, find an object that shows it, then decide which **one** thing grows, shrinks, goes missing or moves.
-
-**Large pictures** (iceberg, volcano) are flat vector drawings at 600 × 440 on `#FFFAEA`, radius 22px, with a small yellow sun at the top right. A horizontal line separates "What people see" from what is hidden.
-
-**Avoid:** emojis, stock photos, stock icon sets, cartoon faces, brain drawings, thin-line icons as decoration and shiny 3D renders.
+**Avoid:** emojis, stock photos, stock icon sets, brain drawings, thin-line icons as decoration and 3D renders.
 
 ---
 
 ## 10. Charts
 
-- **Start from a metaphor, but keep it honest.** Height, length or count must match the real number, on a scale from 0 to 100.
-- **Every page gets its own main chart.** Existing examples: five towers, a garden, five bridges, a landscape with peaks. For the areas of life: extruded bars, thermometers, people at different distances, roots at different depths.
-- **Numbers are always written out** next to the chart. The drawing itself is hidden from screen readers.
-- **Main chart in 3D:** 400px high (320px on phones), seen from about 33° above. People can turn it by dragging or with a slider labelled "Turn the chart". Shapes are marked with ink-coloured pins with white numbers that match the list.
-- Limits are shown as thin or dashed lines at 40 and 60, not as coloured zones.
-- No legends if labels can do the job. No grid lines except those limits. No pie charts, radar charts or gauges.
-- **Groups of people** are shown as 100 small squares: gold for the share, `#E3E3DA` for the rest, with the percentage in Fredoka 32px.
-- Below a chart, one sentence explains how to read it. If it's only an illustration, say so.
-- Figures from research always have a source, the size of the study and any important limit.
+**First ask what the reader learns from it.** If one sentence says the same, write the sentence and leave the chart out.
+
+- **The main chart is a flat bar chart** on every quiz page. The part that needs the most care is at the top and has the tag "Start here". Each bar has its name, number and one plain sentence, and links to its section.
+- No turning, dragging, sliders or charts that build themselves up.
+- For the areas of life, a simple picture is fine if it's quicker to read than bars: roots at different depths, thermometers, bars with a face beside each name. The size always matches the real number.
+- **Numbers and names are real text** next to the shape, never inside the drawing. Don't repeat the numbers in the list below.
+- No legends if labels can do the job. No grid lines, pie charts, radar charts or gauges.
+- **Groups of people** are shown as 20 faces, with the coloured ones as the share ("11 in 20").
+- If a chart is only an illustration, say so in one line. Figures from research always have a source and any important limit.
 
 ---
 
 ## 11. Motion
 
-Things **grow into place once**, when they scroll into view. After that the page is still.
+The result pages are still. Only things people use may move: buttons and hover (0.15 to 0.2s), the progress bar (0.3s) and the breathing exercise (4 seconds in, 6 seconds out).
 
-| What | Movement | Time |
-|---|---|---|
-| Buttons, colours, hover | Simple change | 0.15 to 0.2s |
-| Progress bar | Width | 0.3s |
-| Illustrations | Fade in and rise 18px | 0.6s |
-| Turn-over cards | Turn with a slight bounce, `cubic-bezier(.3,1.3,.5,1)` | 0.65s |
-| Bars | Width, `cubic-bezier(.2,.9,.3,1)` | 1s |
-| Thermometers | Height, same curve | 1.2s |
-| Main 3D chart | Grows from the ground during a small turn, slowing at the end | 1.3s |
-| Roots, curves | Drawn along the line | 1.6 to 1.8s |
-
-- Items in a row start about 90 to 120ms after each other.
-- Only two things may move without stopping: the iceberg (5px, 6s) and the glow in the volcano (4%, 4s).
-- With `prefers-reduced-motion: reduce`, everything shows its final state at once.
-- No confetti, parallax, moving backgrounds or text that types itself.
+With `prefers-reduced-motion: reduce`, everything shows its final state at once. No confetti, parallax, moving backgrounds or text that types itself.
 
 ---
 
@@ -408,16 +379,14 @@ Pages share about 90% of the design. **Only these things change:**
 | | Default | Emotions | Relationships | Growth |
 |---|---|---|---|---|
 | Header tint | `#FFFAEA` | `#FFF3F0` | `#F3F6FF` | `#EEF8F5` |
-| Card front | `#FEDD77` to `#FFD559` | `#FFDCD4` to `#FF9B85` | `#DEE7FF` to `#B2C2F9` | `#DDF3EB` to `#8FD9C1` |
-| Card back border | `#FFD559` | `#FFD559` | `#8CA3F5` | `#5EC8A8` |
-| Header scene | Blocks and a flag | A wave of blocks | Two islands and a bridge | Climbing garden |
-| Main chart | Five towers | Landscape with peaks | Five bridges | Garden |
-| Areas of life | Extruded bars | Thermometers | People at a distance | Roots |
+| Card top | `#FEDD77` | `#FFCFC4` | `#CBD6FC` | `#BFE6DA` |
+| Header scene | A wall and a flag | A big wave | Two people and a bridge | Climbing garden |
+| Second chart | Bars for each area of life | Thermometers and the shape of a feeling | Bars with faces | Roots at different depths |
 | Final activity | Plan to copy | Breathing exercise | Message to send | Seven-day tracker |
 
 **Never change per page:** fonts, buttons, the answer bar, the progress bar, spacing, corners and text colours. Buttons stay yellow on every page.
 
-For a new page, choose one supporting colour, one metaphor, one main chart and one final activity.
+For a new page, choose one supporting colour, one metaphor and one final activity.
 
 ---
 
@@ -444,7 +413,6 @@ The words are part of the style.
 - Main buttons, answers and the "Go back" link are at least 44px high.
 - Keyboard focus is always visible: a 3px `#F5C22E` outline with a 3px gap. On the answer bar it is ink-coloured.
 - Answers are real radio buttons in a `fieldset` with a `legend`, visually hidden but usable. Each has its full text as a label.
-- Turn-over cards are real buttons with `aria-expanded`, and the hidden side has `aria-hidden`.
 - Drawings are `aria-hidden`, and the same facts are in the text.
 - Dragging is never the only way: there is always a slider or a list.
 - Yellow always carries ink-coloured text, never white.
@@ -460,7 +428,7 @@ The words are part of the style.
 | Let one large drawing lead each section | Fill a section with several small icons |
 | Separate with space and pale tints | Put everything in bordered boxes |
 | Put the result in one bold sentence | Hide the result inside a paragraph |
-| Give each page its own metaphor | Reuse the same chart on every page |
+| Use a chart only when it teaches the reader something | Add 3D, turning or animation to a chart |
 | Use coral to draw attention | Use red, or red and green, for scores |
 | Use ink `#2A2A2A` | Use pure black or cold greys |
 
@@ -574,7 +542,7 @@ a { color: var(--y800); }
 
 ```html
 <div class="meter" role="img" aria-label="Score 79 out of 100">
-  <span class="meter-bar"><i style="width:79%;background:#FF9B85"></i><b style="left:40%"></b><b style="left:60%"></b></span>
+  <span class="meter-bar"><i style="width:79%;background:#FF9B85"></i></span>
   <strong>79</strong>
 </div>
 
@@ -582,13 +550,10 @@ a { color: var(--y800); }
 
 <ul class="tips"><li>Keep a “done” list next to your to-do list.</li><li>Pick a goal you are nine-tenths sure you can reach.</li></ul>
 
-<div class="cards">
-<button type="button" class="card" aria-expanded="false"><span class="card-in">
-  <span class="face front"><small>You may have heard</small><b>You're overreacting.</b><em>Turn over ↻</em></span>
-  <span class="face back" aria-hidden="true"><small>How Big It Gets</small><span>The size of the feeling is real, even when the cause is small.</span></span>
-</span></button>
-<!-- more cards -->
-</div>
+<ul class="cards">
+  <li class="card"><h3><small>Someone may have said</small> You're overreacting.</h3><p>It can hurt this much even if they didn't mean much by it. Both can be true.</p></li>
+  <!-- more cards -->
+</ul>
 
 <div class="plan"><small>Your plan</small><p>If I feel my face get hot, then I say “give me a minute”.</p><button type="button" class="btn quiet">Copy my plan</button></div>
 ```
@@ -598,7 +563,6 @@ a { color: var(--y800); }
 .meter strong { font: 700 28px/1 'Fredoka'; }
 .meter-bar { position: relative; flex: 1; height: 14px; border-radius: 8px; background: var(--track); overflow: hidden; }
 .meter-bar i { display: block; height: 100%; border-radius: 8px; }
-.meter-bar b { position: absolute; top: 0; bottom: 0; width: 3px; background: #fff; }
 
 .stat { display: grid; gap: 4px 24px; align-items: center; margin: 0 0 var(--flow); padding: 22px 26px; border-radius: 18px; background: var(--y100); }
 .stat strong { font: 700 34px/1.1 'Fredoka'; color: var(--y800); }
@@ -609,72 +573,14 @@ a { color: var(--y800); }
 .tips li { position: relative; min-height: 32px; padding: 3px 0 0 46px; margin: 0 0 14px; max-width: 46em; color: var(--text); }
 .tips li::before { content: ''; position: absolute; left: 0; top: 1px; width: 32px; height: 32px; border-radius: 10px; background: var(--teal-pale) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232D9C8F' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h13M13 6.5l5.5 5.5-5.5 5.5'/%3E%3C/svg%3E") center / 18px no-repeat; }
 
-/* On click, switch aria-expanded, and aria-hidden on both faces. */
-.cards { display: grid; gap: 18px; margin: 0 0 var(--flow); grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
-.card { width: 100%; height: 268px; padding: 0; border: 0; border-radius: 20px; background: none; font: inherit; color: var(--ink); text-align: left; perspective: 1100px; cursor: pointer; }
-.card-in { position: relative; display: block; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform .65s cubic-bezier(.3,1.3,.5,1); }
-.card:hover .card-in { transform: rotateY(12deg) rotateX(4deg); }
-.card[aria-expanded=true] .card-in { transform: rotateY(180deg); }
-.face { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 24px; border-radius: 20px; backface-visibility: hidden; box-shadow: 0 14px 30px rgba(110,80,8,.14); }
-.face small { font-weight: 700; font-size: 14px; }
-.face.front { background: linear-gradient(150deg, var(--y300), var(--accent)); }
-.face.front b { margin: auto 0; font: 700 28px/1.15 'Fredoka'; }
-.face.front em { font-style: normal; font-weight: 700; font-size: 15px; }
-.face.back { transform: rotateY(180deg); background: #fff; border: 2px solid var(--accent); }
-.face.back small { margin-bottom: 8px; color: var(--y800); }
-.face.back span { font-size: 15.5px; line-height: 1.45; }
+/* The label on top, the fairer reading below it. Nothing to click. */
+.cards { list-style: none; display: grid; gap: 18px; margin: 0 0 var(--flow); padding: 0; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+.card { border-radius: 20px; overflow: hidden; background: var(--y50); }
+.card h3 { margin: 0; padding: 18px 22px 16px; background: var(--y300); font-size: 21px; line-height: 1.25; }
+.card h3 small { display: block; margin-bottom: 4px; font: 600 14px/1.4 'Inter'; }
+.card p { margin: 0; padding: 16px 22px 20px; font-size: 16.5px; line-height: 1.5; color: var(--text); }
 
 .plan { margin: 0 0 var(--flow); padding: 30px; border-radius: 22px; background: var(--y100); box-shadow: 0 10px 0 var(--y300); }
 .plan small { font-weight: 700; font-size: 15px; color: var(--y800); }
 .plan p { margin: 8px 0 20px; color: var(--ink); font: 600 24px/1.35 'Fredoka'; }
-```
-
-### 17.4 Block-built scenes
-
-This small helper draws the isometric illustrations as SVG. Add blocks from back to front.
-
-```js
-const C = Math.cos(Math.PI / 6);
-const iso = (x, y, z) => [(x - y) * C, (x + y) / 2 - z];
-const shade = (hex, k) => { // below 1 = darker, above 1 = lighter
-  const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-  return `rgb(${c.map((v) => Math.round(k <= 1 ? v * k : v + (255 - v) * (k - 1))).join(',')})`;
-};
-function createScene() {
-  let out = ''; const seen = [];
-  const face = (corners, attrs) => {
-    const p = corners.map(([x, y, z]) => iso(x, y, z)); seen.push(...p);
-    return `<polygon points="${p.map((q) => q.map((n) => n.toFixed(1)).join(',')).join(' ')}" ${attrs}/>`;
-  };
-  return {
-    // x, y, z = position; w, d, h = width, depth, height
-    box(x, y, z, w, d, h, color, ghost = false) {
-      const a = (k) => ghost
-        ? 'fill="#fff" fill-opacity=".45" stroke="#A67A0C" stroke-opacity=".55" stroke-width="1.4" stroke-dasharray="4 4" stroke-linejoin="round"'
-        : `fill="${shade(color, k)}" stroke="${shade(color, k)}" stroke-width=".6" stroke-linejoin="round"`;
-      out += face([[x, y + d, z], [x + w, y + d, z], [x + w, y + d, z + h], [x, y + d, z + h]], a(0.86)); // left side
-      out += face([[x + w, y, z], [x + w, y + d, z], [x + w, y + d, z + h], [x + w, y, z + h]], a(0.7)); // right side
-      out += face([[x, y, z + h], [x + w, y, z + h], [x + w, y + d, z + h], [x, y + d, z + h]], a(1.15)); // top
-      return this;
-    },
-    person(x, y, z, color = '#8CA3F5') {
-      const [px, py] = iso(x, y, z); seen.push([px - 14, py - 38], [px + 14, py + 5]);
-      out += `<g transform="translate(${px.toFixed(1)} ${py.toFixed(1)})"><ellipse rx="10" ry="5" fill="#2A2A2A" fill-opacity=".14"/><path d="M-8 -1Q-9 -22 0 -22T8 -1Q0 4 -8 -1Z" fill="${color}"/><path d="M0 -22Q9 -22 8 -1Q5 1.5 0 1.5Z" fill="#2A2A2A" fill-opacity=".14"/><circle cy="-28" r="8" fill="#FFDCD4"/><path d="M-8 -29a8 8 0 0 1 16 0q-8 -5 -16 0z" fill="#3A3A3A"/></g>`;
-      return this;
-    },
-    svg() {
-      const xs = seen.map((p) => p[0]); const ys = seen.map((p) => p[1]); const m = 8;
-      const x0 = Math.min(...xs) - m; const y0 = Math.min(...ys) - m;
-      return `<svg viewBox="${x0} ${y0} ${Math.max(...xs) + m - x0} ${Math.max(...ys) + m - y0}" aria-hidden="true">${out}</svg>`;
-    },
-  };
-}
-
-// Example: a path between two people. A higher score means more missing planks.
-function listeningScene(score) {
-  const missing = new Set([4, 7, 2, 5, 1, 6, 3].slice(0, Math.round((score / 100) * 7)));
-  const s = createScene().box(0, 0, -8, 270, 70, 8, '#5EC8A8').person(20, 36, 0, '#FF9B85');
-  for (let i = 0; i < 8; i++) s.box(44 + i * 23, 24, 0, 20, 22, 20, i % 2 ? '#FFD559' : '#F5C22E', missing.has(i));
-  return s.person(248, 36, 0).svg();
-}
 ```

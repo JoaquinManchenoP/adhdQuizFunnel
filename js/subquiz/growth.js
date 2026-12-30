@@ -6,59 +6,58 @@ import * as data from './data-growth.js';
 import { QUIZZES } from './registry.js';
 import { runQuiz } from './engine.js';
 import {
-  list, lowerFirst, meterWith, chartKey, section, text, cards, skillSection, hiddenSection, areaText, chart, planBox, endButtons,
+  list, meterWith, section, text, cards, skillSection, hiddenSection, areaText, overviewChart, planBox, endButtons,
 } from './ui.js';
-import { stage3d, mount3d } from './scene3d.js';
-import { heroScene, skillScene, garden, GARDEN_R, gardenHeight, roots, seeds, habitTime, strength, COLOR } from './visuals-growth.js';
+import { LEVEL_COLOR as COLOR, scene, hero } from './art.js';
+import { roots, habitTime } from './charts.js';
 
 const { SKILLS, HIDDEN, AREAS } = data;
+const strength = (p) => 100 - p;
 const meter = meterWith(COLOR, strength);
-const AREA_WORDS = { low: 'You have good ground to grow from here.', lead: 'What may be in the way', signOf: (k) => (SKILLS[k] ? SKILLS[k].heading.toLowerCase() : 'goals you put away') };
-const NOTE = { low: 'Growing well', moderate: 'Growing slowly', high: 'Needs some care' };
+const AREA_WORDS = { low: 'This part of your life is going fairly well.', lead: 'The hardest part here is', signOf: (k) => (SKILLS[k] ? SKILLS[k].heading.toLowerCase() : 'going after what you want') };
+const pic = scene('growth');
+const AREA_AT = { work: 'at work', learning: 'when you’re learning something new', health: 'with your health and energy', interests: 'with your interests', everyday: 'in everyday life' };
 const WEEK_KEY = 'adhdGrowthCheckWeek';
 
 function overview(r, c) {
   const weak = r.ranked[0]; const best = r.ranked[4]; const even = weak.pct - best.pct < 10;
   const strong = r.ranked.filter((s) => s.pct === best.pct); const names = list(strong.map((s) => SKILLS[s.key].heading.toLowerCase()));
-  const head = weak.level === 'low' ? 'All five plants are growing well.' : even ? 'Your garden is growing evenly.' : `Your strongest ${strong.length > 1 ? 'plants' : 'plant'}: ${names}.`;
-  const first = weak.level === 'low' ? 'Your answers show solid ground in all five parts. The question for you may not be what holds you back, but where you’d like to go next.'
-    : even ? `All five parts came out close together${weak.level === 'high' ? ', and all of them could use some care. That often happens after a long, tiring time. It isn’t a verdict on what you can become' : ''}. Begin with the one you care about most.`
-      : `Start from there, because growth is easier from something that already works. The part with the most room to grow is “${SKILLS[weak.key].heading}”, and that’s where a small change may give you the most back.`;
-  return section('overview', 'Your Garden', head, `
+  const head = weak.level === 'low' ? 'All five parts are going well.' : even ? 'All five parts came out about the same.' : `Your strongest ${strong.length > 1 ? 'parts are' : 'part is'} ${names}.`;
+  const first = weak.level === 'low' ? 'Nothing here seems to be holding you back much. You could use this page to think about where you’d like to go next.'
+    : even ? `${weak.level === 'high' ? 'All of them could use some care. That often happens after a long, tiring time, and it can change. ' : ''}Begin with the one you care about most.`
+      : `“${SKILLS[weak.key].heading}” is where you have the most room to grow, so a small change there may help you more than anywhere else.`;
+  return section('overview', 'What Stands Out', head, `
       ${text(first)}
-      ${chart('Five things that help you grow', 'Here a higher number is better: 100 is the most this test can show. Drag to turn it.',
-    stage3d(0),
-    chartKey(r.skills, SKILLS, COLOR, (s) => NOTE[s.level], strength))}
-      <h3>How this fits with ADHD</h3>
+      ${overviewChart('Five things that help you grow', `Longer bars are better here${even ? '' : ', and the shortest come first'}.`,
+    r.ranked.map((s, i) => ({ s, name: SKILLS[s.key].heading, href: `#${s.key}`, note: SKILLS[s.key].lines[s.level], tag: i === 0 && !even && weak.level !== 'low' ? 'Start here' : '' })), COLOR, strength)}
+      <h3>What this has to do with ADHD</h3>
       ${text(
-    c.text('ADHD doesn’t limit what you can become. It can change what growing takes. Years of unfinished plans and critical comments can wear down your self-belief, and lower self-esteem is one of the more consistent findings in adults with ADHD [pedersen].'),
-    c.text('There’s another side to it. In a study of 200 adults with ADHD and 200 without, those with ADHD saw themselves as stronger in 10 areas, including humour, creativity and hyperfocus [hargitai]. Money, health, time and luck shape growth too. This test can’t see those, so be fair to yourself when you read your numbers.'),
+    c.text('ADHD doesn’t decide what you can become, but it can make getting there harder. Years of unfinished plans and critical comments can wear down your self-belief, and adults with ADHD tend to have lower self-esteem than other adults [pedersen].'),
+    c.text('Adults with ADHD also rate themselves higher than other adults on some things, including humour, creativity and hyperfocus [hargitai]. And money, health, time and luck all play a part that this quiz can’t see, so go easy on yourself when you read your numbers.'),
   )}`);
 }
 function areasSection(r) {
-  const weak = r.areas[0]; const best = r.areas[4]; const flat = weak.pct - best.pct < 5; const shown = [...r.areas].reverse();
-  const lead = flat ? 'Your roots go about equally deep everywhere.' : `Your deepest roots: ${lowerFirst(AREAS[best.key].name)}.`;
-  return section('areas', 'Where Your Roots Are', lead, `
-      ${text('These are the same answers, sorted by parts of your life. Above ground everything can look the same. The difference is in the roots: the deeper they go, the easier it is to grow there.')}
-      <figure class="gr-roots-box">${roots(shown)}</figure>
-      <ol class="sub-list numbered">${shown.map((a, i) => `<li><h4><i>${i + 1}</i>${AREAS[a.key].name} <strong>${strength(a.pct)}</strong></h4><p>${areaText(a, AREAS, AREA_WORDS)}</p></li>`).join('')}</ol>`);
+  const weak = r.areas[0]; const best = r.areas[4]; const flat = weak.pct - best.pct < 5; const shown = [...r.areas].reverse(); const hard = shown.filter((a) => a.level !== 'low');
+  const lead = flat ? 'Your answers are about the same in every part of your life.' : best.level === 'high' ? `It’s hard everywhere right now, and a little easier ${AREA_AT[best.key]}.` : `Right now, things come easiest ${AREA_AT[best.key]}.`;
+  return section('areas', 'Where Things Come Easiest', lead, `
+      ${text('These are the same answers, sorted by parts of your life.', flat ? '' : 'The plants look alike above the ground. Where the roots go deep, new things are easier to start and keep going.')}
+      ${flat ? '' : roots(shown, AREAS, strength)}
+      ${hard.length ? `<dl class="sub-list">${hard.map((a) => `<div><dt>${AREAS[a.key].name}</dt><dd>${areaText(a, AREAS, AREA_WORDS)}</dd></div>`).join('')}</dl>` : text('All five parts of your life are going fairly well.')}`);
 }
-function hidden(h, c) {
-  const n = Math.round(h.pct / 10);
-  return hiddenSection(h, HIDDEN, c, `
-      <figure class="ex-scene-box gr-seeds-box">${seeds(h.pct)}<figcaption>${n === 0 ? 'All ten seeds are planted.' : `${n} of 10 seeds ${n === 1 ? 'is' : 'are'} still in the packet.`} This comes from a score of ${h.pct} out of 100, and here a higher score means more is put away.</figcaption></figure>`);
-}
-const habitChart = `<h3>How long does a habit take?</h3><figure class="ex-chart">${habitTime()}<figcaption>Days until a health habit formed, from a review of 20 studies. Four of them measured the time. Eleven of the 20 had a high risk of bias, so read this as a rough guide.</figcaption></figure>
+const PACKETS = { low: 'Think of each seed as a goal. Most are in the ground, and a couple are still in their packets.', moderate: 'Think of each seed as a goal. About half are still in their packets.', high: 'Think of each seed as a goal. Most are still in their packets.' };
+const hidden = (h, c) => hiddenSection(h, HIDDEN, c, `
+      <figure class="ex-scene-box wide">${pic(h)}<figcaption>${PACKETS[h.level]}</figcaption></figure>`);
+const habitChart = `<h3>How long does a habit take?</h3><figure class="ex-chart">${habitTime()}<figcaption>Days until a health habit felt automatic. This is a rough guide, because only four of the studies behind it measured the time and many had weak points.</figcaption></figure>
       `;
 function firstStep(r, c, backHref) {
-  const k = SKILLS[r.ranked[0].key];
-  return section('next', 'Your Next Seven Days', 'Plant one thing, and keep it small.', `
-      ${text(c.text(`Your part with the most room is “${k.heading}”. Here’s an if-then plan for it. You choose the moment in advance, so you don’t have to decide when it comes. A review of 28 comparisons found that plans like this helped people with mental health problems reach their goals [toli].`))}
-      ${planBox('Your if-then plan', k.plan)}
-      <figure class="gr-week"><figcaption><strong>Seven steps</strong><span>Tap a step on each day you do it. It’s saved in this browser. A missed day is fine, just take the next step.</span></figcaption>
-        <div class="gr-week-row">${[1, 2, 3, 4, 5, 6, 7].map((d) => `<button type="button" aria-pressed="false" aria-label="Day ${d}" style="--n:${d}"><i></i><span>${d}</span></button>`).join('')}</div><p id="grWeek" role="status"></p></figure>
-      <h3>You don’t have to do it alone</h3>
-      ${text('If your plans keep collapsing in the same place, a therapist or an ADHD coach can help you find out why. Bring these results and one real example from the last month. If low mood or worthlessness fills most of your days, please talk to a doctor, because that can be treated.')}
+  const k = SKILLS[r.ranked[0].key]; const even = r.ranked[0].pct - r.ranked[4].pct < 10;
+  return section('next', 'Your Next Seven Days', 'Try one small thing.', `
+      ${text(c.text(`${even ? `Your five parts came out about the same, so this plan is for the first one, “${k.heading}”. If you care more about another part, pick a tip from there.` : `This plan is for “${k.heading}”.`} You choose the moment now, so you don’t have to decide when it comes. Plans like this have helped people with mental health problems reach their goals [toli].`))}
+      ${planBox('Your plan', k.plan)}
+      <figure class="gr-week"><figcaption><strong>Seven days</strong><span>Tap a day when you’ve used your plan. Some days you won’t need it. It’s saved in this browser.</span></figcaption>
+        <div class="gr-week-row">${[1, 2, 3, 4, 5, 6, 7].map((d) => `<button type="button" aria-pressed="false" aria-label="Day ${d}"><i></i><span>${d}</span></button>`).join('')}</div><p id="grWeek" role="status"></p></figure>
+      <h3>If you’d like some help</h3>
+      ${text('If your plans keep falling apart at the same point, a therapist or an ADHD coach can help you find out why. Bring these results and one real example from the last month. If you feel low or worthless most days, please talk to a doctor, because that can be treated.')}
       ${endButtons(backHref)}`);
 }
 function mountWeek(root) {
@@ -66,7 +65,7 @@ function mountWeek(root) {
   const buttons = [...root.querySelectorAll('.gr-week button')]; const out = root.querySelector('#grWeek');
   const show = () => {
     buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(days.includes(i + 1))));
-    out.textContent = days.length === 0 ? 'Ready when you are.' : days.length === 7 ? 'All seven. That’s a promise you kept to yourself.' : `${days.length} of 7 steps taken.`;
+    out.textContent = days.length === 0 ? 'Nothing ticked yet.' : days.length === 7 ? 'You did all seven.' : `${days.length} of 7 days done.`;
   };
   buttons.forEach((b, i) => b.addEventListener('click', () => {
     const d = i + 1; days = days.includes(d) ? days.filter((x) => x !== d) : [...days, d];
@@ -78,25 +77,23 @@ function mountWeek(root) {
 
 runQuiz({
   meta: QUIZZES.growth, data,
-  sub: 'See what already helps you grow, what holds you back and which goals you may have put away.',
+  sub: 'Find out what already helps you, what keeps stopping you and which goals you may have given up on.',
   intro: `<p>What would you try if you trusted yourself to keep going?</p>
-        <p>Growing isn’t only about effort. It depends on believing you can, keeping small habits alive, getting up after a setback, knowing where you’re going and letting people help. ADHD can make each of these harder, and it’s easy to read that as “I don’t have what it takes”.</p>
-        <p>This test looks at these five things, the parts of your life where they show, and the goals you may have quietly put away. Think about the last six months as they were, with the good weeks and the bad ones.</p>
-        <p>There are no right answers here, only useful ones.</p>`,
-  hero: heroScene,
+        <p>It takes more than effort to change something in your life. It helps to believe you can, keep small habits going, get up after a setback, know what you want and let people help. ADHD can make each of those harder, and it’s easy to think, “I just don’t have what it takes.”</p>
+        <p>This quiz looks at those five things, where in your life they come easiest, and the goals you may have put away. Answer for the last six months as they were, good weeks and bad ones.</p>`,
+  hero: hero('growth'),
   sections: (r, { c, backHref }) => [
     overview(r, c),
     areasSection(r),
     cards(r.signs, {
-      heading: 'The Story You Tell Yourself', lead: 'Some of these stories may be out of date.',
-      intro: 'These cards come from your own answers. On the front is a sentence you may say to yourself. Turn the card over for another way to tell it.',
-      none: 'This part rewrites the sentences that people often use against themselves. None of the signs sounded clearly like you, so there’s nothing to turn over.',
-      front: 'The old story', back: () => 'Another way to tell it',
+      heading: 'What You May Tell Yourself', lead: 'Some of these may be less true than they feel.',
+      intro: 'These come from your own answers. Each one starts with something you may say to yourself, followed by another way to look at it.',
+      none: 'This part looks at the things people often say to themselves. None of them sounded clearly like you.',
+      front: 'You may think',
     }),
-    ...r.ranked.map((s) => skillSection(s, SKILLS[s.key], { c, meter, scene: skillScene, extra: s.key === 'habits' ? habitChart : '' })),
+    ...r.ranked.map((s) => skillSection(s, SKILLS[s.key], { c, meter, scene: pic, extra: s.key === 'habits' ? habitChart : '' })),
     hidden(r.hidden, c),
     firstStep(r, c, backHref),
   ],
-  observe: '.gr-roots-box',
-  mount: (root, r) => { mountWeek(root); return mount3d(root, { R: GARDEN_R, H: gardenHeight(r.skills), build: garden(r.skills) }); },
+  mount: mountWeek,
 });

@@ -13,7 +13,8 @@ plus one Netlify Function.
 - `js/subquiz/` + `executive-function.html`, `growth-check.html`,
   `relationship-check.html`, `emotion-check.html` — the four sub quizzes
   linked from the results page. `engine.js` runs all of them; each has its
-  own page file, `data-*.js` (questions and copy) and `visuals-*.js`.
+  own page file and `data-*.js` (questions and copy). The pictures in
+  `assets/quiz-art/` are made by `scripts/build-quiz-art.py`.
 - `netlify/functions/subscribe.js` — server-side function that validates
   the submitted email, writes a full raw record to Netlify Blobs, and
   calls the beehiiv API to subscribe the reader (keeps the API key off

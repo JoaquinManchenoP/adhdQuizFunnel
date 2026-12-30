@@ -3,15 +3,15 @@
    test (all statements in one scroll) and the results (?view=results).
    Each quiz passes its own content, drawings and result sections to
    runQuiz(). Separate from the main quiz: nothing here reads or changes
-   that quiz's state. Answers stay in this browser.
+   that quiz’s state. Answers stay in this browser.
 
    A quiz is:
    - meta: its entry in registry.js; data: its data-*.js file
    - sub, intro: copy above the statements; hero(): the header drawing
    - sections(r, { c, backHref }): the result sections in page order, each
      made with section() in ui.js. r = scores, c = numbers the sources
-   - optional: mount(root, r) starts its charts and may return a clean-up;
-     observe = extra selectors that animate when they come into view
+   - optional: mount(root, r) starts the parts people can use, such as the
+     breathing exercise
    ============================================================ */
 
 import { quizStore, scoreQuiz } from './scoring.js';
@@ -47,9 +47,9 @@ export function runQuiz(Q) {
   function go(view) { history.pushState(null, '', url(view)); render(); }
 
   const wave = '<svg class="ex-wave" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0,50 C260,115 460,5 720,45 C980,85 1180,10 1440,55 L1440,120 L0,120 Z" fill="#fff"/></svg>';
-  function header(sub, faded) {
+  function header(sub, small) {
     return `
-      <header class="ex-hero${faded ? ' faded' : ''}">
+      <header class="ex-hero${small ? ' small' : ''}">
         <div class="ex-wrap ex-hero-in">
           <div class="ex-hero-text">
             <a class="ex-back" href="${backHref()}"><span aria-hidden="true">←</span> Go back</a>
@@ -80,7 +80,7 @@ export function runQuiz(Q) {
     app.innerHTML = `
       ${header(Q.sub)}
       <main class="ex-wrap ex-test">
-        ${done ? `<section class="ex-done"><div><strong class="ex-done-tag">✓ Completed</strong><h2>You've already completed this test.</h2><p>See your previous results, or answer again below.</p></div><button type="button" class="ex-btn" id="exView">View results</button></section>` : ''}
+        ${done ? `<section class="ex-done"><div><strong class="ex-done-tag">✓ Completed</strong><h2>You’ve already done this quiz</h2><p>Look at your results, or answer again below.</p></div><button type="button" class="ex-btn" id="exView">View results</button></section>` : ''}
         <div class="ex-intro ex-text">
           ${Q.intro}
         </div>
@@ -88,7 +88,7 @@ export function runQuiz(Q) {
           <div class="ex-progress"><div class="ex-progress-track"><i id="exBar"></i></div><span id="exCount" aria-live="off"></span></div>
           ${QUESTIONS.map(question).join('')}
           <div class="ex-submit"><button type="submit" class="ex-btn big">See my results <span aria-hidden="true">→</span></button>
-            <p id="exLeft" role="status"></p><p class="ex-small">Your answers stay in this browser. We don't send or store them anywhere else. This is a self-reflection tool, not a diagnosis.</p></div>
+            <p id="exLeft" role="status"></p><p class="ex-small">Your answers stay in this browser and aren’t sent anywhere. This quiz can’t diagnose you.</p></div>
         </form>
       </main>`;
 
@@ -140,31 +140,26 @@ export function runQuiz(Q) {
     const toc = [...parts, { id: 'sources', title: 'Sources' }];
     const links = toc.map((p) => `<li><a href="#${p.id}">${p.title}</a></li>`).join('');
     app.innerHTML = `
-      ${header('Your Test Results', true)}
+      ${header('Your results', true)}
       <div class="ex-wrap ex-layout">
         <details class="ex-toc-m"><summary>On this page</summary><ul>${links}</ul></details>
         <main class="ex-main">${body}
-          <section id="sources"><h2>Sources</h2><div class="ex-text"><p>The questions and scores are our own. They are for self-reflection, not a validated clinical scale, and they can't diagnose ADHD. The research comes from these publications:</p></div>
+          <section id="sources"><h2>Sources</h2><div class="ex-text"><p>The questions and scores were written for this site. They can help you think about yourself, but they aren’t a clinical test and can’t diagnose ADHD. The facts on this page come from these publications:</p></div>
             <ol class="ex-sources">${c.order.map((id, i) => `<li id="source-${i + 1}">${SOURCES[id].cite} <a href="${SOURCES[id].url}" target="_blank" rel="noopener">View source</a></li>`).join('')}</ol></section>
         </main>
         <nav class="ex-toc" aria-label="On this page"><strong>On this page</strong><ul>${links}</ul></nav>
       </div>`;
 
-    const unmount = Q.mount && Q.mount(app, r); // may return its own clean-up
-    app.querySelectorAll('.ex-card').forEach((b) => b.addEventListener('click', () => {
-      const on = b.getAttribute('aria-expanded') !== 'true';
-      b.setAttribute('aria-expanded', String(on));
-      b.querySelector('.front').setAttribute('aria-hidden', String(on)); b.querySelector('.back').setAttribute('aria-hidden', String(!on));
-    }));
+    if (Q.mount) Q.mount(app, r);
     document.getElementById('exCopy').addEventListener('click', async (e) => {
       const b = e.currentTarget; b.dataset.label = b.dataset.label || b.textContent;
-      try { await navigator.clipboard.writeText(document.getElementById('exPlan').textContent); b.textContent = 'Copied!'; } catch (err) { b.textContent = "Couldn't copy"; }
+      try { await navigator.clipboard.writeText(document.getElementById('exPlan').textContent); b.textContent = 'Copied'; } catch (err) { b.textContent = "Couldn’t copy"; }
       setTimeout(() => { b.textContent = b.dataset.label; }, 2000);
     });
     document.getElementById('exRetake').addEventListener('click', () => { clearDraft(); go(''); });
     app.querySelectorAll('.ex-toc-m a').forEach((a) => a.addEventListener('click', () => { app.querySelector('.ex-toc-m').open = false; }));
 
-    // Current section in the sidebar + the grow-in when a chart comes into view.
+    // Current section in the sidebar.
     const sections = toc.map((p) => document.getElementById(p.id));
     const spy = () => {
       const atEnd = innerHeight + scrollY >= document.documentElement.scrollHeight - 4;
@@ -172,9 +167,7 @@ export function runQuiz(Q) {
       app.querySelectorAll('.ex-toc a').forEach((a) => { const on = a.hash === `#${cur.id}`; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
     };
     addEventListener('scroll', spy, { passive: true }); spy();
-    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: 0.2 });
-    app.querySelectorAll(['.ex-stage,.ex-bar3d,.ex-scene-box,.ex-ice-box', Q.observe].filter(Boolean).join(',')).forEach((el) => io.observe(el));
-    cleanup = () => { removeEventListener('scroll', spy); io.disconnect(); if (unmount) unmount(); };
+    cleanup = () => removeEventListener('scroll', spy);
   }
 
   /* ---------------- Start ---------------- */

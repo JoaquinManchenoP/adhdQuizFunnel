@@ -41,7 +41,7 @@ const CSS = `
   margin: var(--space-flow) 0;
 }
 
-.rp-band.rp-hero-body-band { padding-top: 36px; }
+.rp-band.rp-hero-body-band { padding-top: 28px; }
 /* Adds to the band's own bottom padding for a clear break before the next
    section. */
 .rp-hero-text-col { margin: 0 0 24px; }
@@ -56,16 +56,14 @@ const CSS = `
   padding: 7px 12px; border: 2px dashed var(--ink); border-radius: 999px;
   background: var(--white); color: var(--ink); font-weight: 700; font-size: 12px;
 }
-/* Unlock/upgrade promo card under the intro text: centered, slightly
-   narrower than the text, accent top edge, tinted wave behind the image. */
+/* The longer upgrade card (template.js's sectionWindow): centered, slightly
+   narrower than the text, accent top edge. */
 .rp-intro-window {
   position: relative; overflow: hidden; width: 94%; max-width: 760px; margin: 36px auto 0; padding: 26px 20px 30px; box-sizing: border-box;
   display: flex; flex-direction: column; align-items: center; text-align: center;
   background: var(--white); border-top: 5px solid var(--accent-alt-deep); border-radius: 18px;
   box-shadow: 0 18px 50px rgba(0,0,0,.13), 0 2px 8px rgba(0,0,0,.05);
 }
-.rp-intro-window-bg { position: absolute; top: 0; left: 0; width: 100%; height: 140px; }
-.rp-illustration.rp-intro-window-image { position: relative; width: 100%; max-width: 240px; height: 140px; margin: 0; border: 2px solid var(--border); box-sizing: border-box; }
 .rp-intro-window-tag {
   margin-top: 18px; padding: 6px 14px; border-radius: 999px; background: var(--chip-yellow);
   color: var(--marigold-800); font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: .04em;
@@ -117,6 +115,17 @@ const CSS = `
 .rp-exec-try .rp-reading-icon svg { width: 18px; height: 18px; }
 .rp-exec-blurred { min-height: 340px; }
 .rp-exec-note { margin: var(--space-flow) 0; font-size: 14px; font-weight: 500; line-height: 1.5; color: var(--ink-soft); }
+/* Cards built on the sub quiz card (js/subquiz/entry.js), which sets their
+   size: the guide windows (guideWindow.js) and the profile windows. */
+.rp-section-windows { display: grid; gap: 36px; margin-top: 36px; }
+.rp-toolkit { scroll-margin-top: 60px; } /* clear of the phone menu bar */
+.rp-profile-window { margin-top: 36px; }
+.rp-profile-window .rp-illustration { width: 100%; max-width: 300px; height: 100%; margin: 0 auto; border: 2px solid var(--border); box-sizing: border-box; }
+.rp-guide-cover > div { position: relative; height: 100%; aspect-ratio: 536 / 760; margin: 0 auto; transform: rotate(3deg); }
+.rp-guide-cover img { display: block; width: 100%; height: 100%; border-radius: 6px 12px 12px 6px; box-shadow: 0 14px 30px rgba(0,0,0,.18), 0 2px 6px rgba(0,0,0,.08); }
+.rp-guide-window .btn.quiet:disabled { opacity: .55; cursor: default; }
+.rp-guide-lock { position: absolute; right: -16px; bottom: -14px; display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; background: var(--accent); color: var(--ink); border: 4px solid var(--white); }
+.rp-exec-check-art .rp-guide-lock svg { width: 24px; height: 24px; margin: 0; }
 .rp-blurred .rp-pattern-gate-card { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: calc(100% - 16px); max-width: 520px; margin: 0; }
 /* Career and Growth's upgrade window: same card, no image, a list of what's in it. */
 .rp-career-window .rp-intro-window-tag { margin-top: 6px; }
@@ -168,14 +177,6 @@ const CSS = `
    taller on desktop (2:1 at 900px wide) — see the 1024px media query. */
 .rp-illustration.rp-intro-image { height: 320px; margin: var(--space-flow) 0; border: 2px solid var(--border); box-sizing: border-box; }
 
-/* Hero illustration, floating in the header's lower-right corner. It comes
-   after .rp-hero-wave in the markup, so it paints above it. */
-.rp-hero-float { position: absolute; right: 20px; bottom: 16px; width: 120px; pointer-events: none; }
-.rp-illustration.rp-illustration-float {
-  height: 120px; width: 100%; margin: 0; font-size: 8px;
-  border-radius: 20px; background: var(--white); box-shadow: 0 10px 30px rgba(0,0,0,.08);
-}
-
 /* ---- Bands: one full-width background block per section ----  */
 .rp-band {
   padding: 34px 20px 50px;
@@ -186,7 +187,7 @@ const CSS = `
 /* --rp-band-bg repeats the band's background, for shapes that must match it. */
 .rp-band.rp-band-a { background: var(--white); --rp-band-bg: var(--white); }
 .rp-band.rp-band-b { background: var(--card); --rp-band-bg: var(--card); }
-/* Section after Section One: the whole page changes to the hero's pale
+/* Section after Section One: the whole page changes to pale
    yellow with wavy edges in the hero's style (template.js's waveEdge). --wave is the
    height of each edge. The fill and edges are 100vw wide so they span the
    full window, behind the sidebar, while the text stays in its column;
@@ -203,15 +204,7 @@ const CSS = `
 .rp-wave-edge { display: block; height: var(--wave); }
 .rp-wave-edge-top { top: 0; }
 .rp-wave-edge-bottom { bottom: 0; transform: rotate(180deg); }
-/* z-index 0 keeps this band under the floating sidebar (.rp-toc-desktop). The
-   equal top and bottom padding centers the text above the wave. */
-.rp-band.rp-band-hero { background: var(--marigold-50); --rp-band-bg: var(--marigold-50); padding-top: 92px; padding-bottom: 92px; overflow: hidden; position: relative; z-index: 0; }
-/* Wavy bottom edge, in the color of the band below it. */
-.rp-hero-wave { position: absolute; left: 0; right: 0; bottom: -1px; width: 100%; height: 68px; display: block; }
 .rp-band-inner { max-width: 720px; margin: 0 auto; position: relative; }
-.rp-band:first-of-type { padding-top: 26px; }
-/* The hero is the first band, so it needs its own padding again here. */
-.rp-band.rp-band-hero:first-of-type { padding-top: 92px; }
 
 .rp-section-head { display: flex; align-items: center; gap: 12px; margin: 0 0 var(--space-label); scroll-margin-top: 90px; }
 h2.rp-h2 {
@@ -236,26 +229,35 @@ h2.rp-h2 {
 /* Text between the 5 bars and the 12 trait gauges. */
 .rp-hero-text-col .rp-body.rp-after-bars { margin-top: 0; }
 
-/* ---- Hero text: lead-in line, the type as the big title, disclaimer ---- */
-.rp-hero-head { position: relative; }
-.rp-hero-type-title { margin: 0; line-height: 1.35; }
-.rp-hero-type-lead {
-  font-family: 'Nunito', sans-serif; font-weight: 500; font-size: 20px;
-  color: var(--marigold-700); display: block; margin: 0 0 4px;
+/* ---- Hero: the page's main title. Full window width in the closing offer's
+   yellow, and the one title on the page this large. ---- */
+.rp-hero { --wave: 56px; position: relative; overflow: hidden; background: var(--marigold-100); }
+.rp-hero-inner { display: grid; gap: 28px; max-width: max(640px, 95vw); margin: 0 auto; padding: 44px 20px 0; box-sizing: border-box; } /* same width as .rp-shell */
+/* The bar to the wiki. Looks like .site-nav in wiki/css/site.css. */
+.rp-site-nav { position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; max-width: max(640px, 95vw); margin: 0 auto; padding: 28px 20px 0; box-sizing: border-box; }
+.rp-site-nav a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; font-size: 15px; color: var(--ink); text-decoration: none; }
+.rp-site-nav a:hover, .rp-site-nav a[aria-current] { color: var(--marigold-800); box-shadow: inset 0 -3px 0 var(--marigold-500); }
+.rp-site-nav .rp-site-logo { margin-right: auto; font: 700 22px 'Fredoka', sans-serif; }
+.rp-site-nav .rp-site-logo:hover { color: var(--ink); box-shadow: none; }
+@media (max-width: 519px) { .rp-site-nav .rp-site-logo { flex-basis: 100%; } }
+.rp-site-nav + .rp-hero-inner { padding-top: 28px; }
+/* Sized by the window's width, so the longest word fits its line on any phone. */
+.rp-hero-title { font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: clamp(44px, 15.5vw, 96px); line-height: 1; letter-spacing: -.01em; color: var(--ink); margin: 0; }
+.rp-hero-lead { display: block; margin: 0 0 14px; font-weight: 600; font-size: 21px; line-height: 1.3; letter-spacing: 0; color: var(--marigold-800); }
+/* The yellow line under every section title, here as a pen stroke. */
+.rp-hero-mark { position: relative; display: table; padding-bottom: .2em; }
+.rp-hero-mark svg { position: absolute; left: 0; bottom: 0; width: 100%; height: .2em; overflow: visible; }
+.rp-hero-disclaimer { margin: 22px 0 0; max-width: 24em; font-weight: 500; font-size: 16px; line-height: 1.5; color: var(--marigold-800); text-wrap: balance; }
+.rp-hero-art { display: block; width: 100%; max-width: 320px; height: auto; margin: 0 auto calc(var(--wave) * .45); } /* raised, but its lower edge stays behind the wave */
+.rp-hero-wave { position: absolute; left: 0; bottom: -1px; display: block; width: 100%; height: var(--wave); }
+@media (min-width: 720px) {
+  .rp-hero { --wave: 90px; }
+  .rp-hero-inner { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: center; gap: 32px; padding-top: 48px; }
+  .rp-hero-text { padding-bottom: var(--wave); }
+  .rp-hero-title { font-size: clamp(56px, 7.7vw, 108px); }
+  .rp-hero-lead { font-size: 26px; }
+  .rp-hero-art { max-width: 520px; align-self: end; }
 }
-/* Sized by the window's width, so it fills the line on any phone without breaking. */
-.rp-hero-type-emphasis {
-  font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: clamp(26px, 9.5vw, 48px);
-  color: var(--marigold-500); opacity: 1;
-  text-transform: uppercase; letter-spacing: .02em; white-space: nowrap;
-}
-/* padding-right keeps the text clear of the floating illustration
-   (its width + its right offset + a little room). */
-.rp-hero-disclaimer {
-  margin: 10px 0 0; padding-right: 160px; font-weight: 600; font-size: 12px; line-height: 1.5; color: var(--on-accent-label);
-}
-.rp-hero-top-row { display: flex; flex-direction: column; gap: 32px; }
-.rp-hero-top-block { flex: 1; min-width: 0; }
 
 /* ---- Locked charts: one frame holding the chart and, directly below it,
    the same "Unlock now" card (template.js's chartGateCard). The card never
@@ -360,11 +362,33 @@ h2.rp-h2 {
 .rp-share-cta { text-align: center; margin-top: 20px; }
 .rp-share-cta a { font-weight: 800; font-size: 14px; color: var(--ink); text-decoration: underline; }
 
+/* Quiz not taken yet: the page is blurred under its header, with a pop-up on
+   top. Cut to one window's height: there is nothing to scroll to. */
+.rp-gate { height: 100vh; overflow: hidden; filter: blur(11px); opacity: .75; user-select: none; pointer-events: none; }
+.rp-gate-popup {
+  position: fixed; z-index: 30; left: 50%; bottom: max(20px, 12vh); transform: translateX(-50%);
+  display: flex; align-items: center; gap: 24px; width: calc(100% - 32px); max-width: 580px; padding: 30px 32px; box-sizing: border-box;
+  border-top: 6px solid var(--marigold-500); border-radius: 22px; background: var(--white);
+  box-shadow: 0 24px 70px rgba(42,42,42,.24), 0 2px 8px rgba(42,42,42,.08);
+  animation: rp-gate-in .4s ease-out both;
+}
+.rp-gate-popup img { flex: none; }
+.rp-gate-popup h2 { margin: 0 0 8px; font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: 27px; line-height: 1.15; color: var(--ink); text-wrap: balance; }
+.rp-gate-popup p { margin: 0 0 18px; font-size: 16px; line-height: 1.5; color: var(--rp-text); }
+.rp-gate-popup .btn { width: auto; height: 52px; padding: 0 30px; border-radius: 999px; text-decoration: none; }
+@keyframes rp-gate-in { from { opacity: 0; transform: translate(-50%, 24px); } }
+@media (max-width: 519px) {
+  .rp-gate-popup { bottom: 16px; padding: 22px; gap: 16px; align-items: flex-start; }
+  .rp-gate-popup img { width: 56px; height: 56px; }
+  .rp-gate-popup h2 { font-size: 23px; }
+}
+@media (prefers-reduced-motion: reduce) { .rp-gate-popup { animation: none; } }
+
 /* Desktop: content column with a sticky sidebar. */
 @media (min-width: 1024px) {
-  .rp-hero-float { right: 44px; bottom: 26px; width: 170px; }
-  .rp-hero-disclaimer { padding-right: 234px; }
-  .rp-illustration.rp-illustration-float { height: 170px; }
+  /* The left side adds the bands' 44px, so the title lines up with the text below it. */
+  .rp-hero-inner { max-width: 1320px; padding: 56px 40px 0 84px; }
+  .rp-site-nav { max-width: 1320px; padding: 28px 40px 0 84px; }
   .rp-illustration.rp-intro-image { height: 450px; }
   .rp-chart-panel { padding: 22px; }
   .rp-gauge-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 26px 22px; }
@@ -375,15 +399,12 @@ h2.rp-h2 {
   .rp-offer-footer-inner { flex-direction: row; align-items: center; gap: 56px; padding-top: 24px; }
   .rp-illustration.rp-offer-footer-image { flex: 0 0 42%; height: 380px; }
   .rp-offer-footer-title { font-size: 44px; }
-  .rp-intro-window-bg { height: 165px; }
-  .rp-illustration.rp-intro-window-image { max-width: 300px; height: 170px; }
   .rp-intro-window-title { font-size: 29px; }
-  .rp-shell { max-width: 1320px; display: flex; gap: 32px; align-items: flex-start; padding: 56px 40px 80px; }
+  .rp-shell { max-width: 1320px; display: flex; gap: 32px; align-items: flex-start; padding: 40px 40px 80px; }
   /* 988 + 32 gap + 220 sidebar = 1240: the shell's 1320 minus its side padding. */
   .rp-main { flex: 1; min-width: 0; max-width: 988px; }
   .rp-toc-mobile { display: none; }
-  /* Sticky, and a real item in the row, so it can't overlap the text. top matches
-     .rp-shell's padding-top. White, to stay readable over the colored bands. */
+  /* Sticky, and a real item in the row, so it can't overlap the text. White, to stay readable over the colored bands. */
   .rp-toc-desktop {
     display: flex; flex-direction: column;
     position: sticky; top: 56px;
@@ -410,10 +431,6 @@ h2.rp-h2 {
   /* 988px column minus the bands' own 44px side padding. */
   .rp-band-inner { max-width: 900px; }
   .rp-h1 { font-size: 46px; }
-  .rp-band.rp-band-hero { padding-top: 112px; padding-bottom: 112px; }
-  .rp-hero-wave { height: 86px; }
-  .rp-hero-type-lead { font-size: 26px; }
-  .rp-hero-type-emphasis { font-size: 58px; }
   h2.rp-h2 { font-size: 34px; }
   .rp-chapter-head h2.rp-h2 { font-size: 50px; }
   .rp-band { margin: 0 0 20px; padding: 44px 44px 58px; border-radius: 28px; clip-path: none !important; }
@@ -421,8 +438,7 @@ h2.rp-h2 {
      sidebar, so there it is half of whatever .rp-main's 988px cap leaves. */
   .rp-band.rp-band-wave { --wave: 120px; --shift: 126px; padding-top: calc(var(--wave) + 28px); padding-bottom: calc(var(--wave) + 36px); }
   .rp-shell:not(:has(.rp-toc-desktop)) .rp-band-wave { --shift: max(0px, (min(100vw, 1320px) - 1068px) / 2); }
-  .rp-band:first-of-type { padding-top: 44px; }
-  .rp-band.rp-band-hero:first-of-type { padding-top: 112px; }
+  .rp-band.rp-hero-body-band { padding-top: 0; }
 }
 
 @media (min-width: 480px) {

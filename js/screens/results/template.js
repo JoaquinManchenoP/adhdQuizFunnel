@@ -3,16 +3,17 @@
    differs per type comes from its data file (results/data/*.js).
 
    Order: hero, Introduction, Character Traits, Career, Growth, Relationships,
-   Emotions, Executive Dysfunction, closing offer. The four sub quiz windows in
+   Emotions, Executive Dysfunction, everyday toolkit, closing offer. The four sub quiz windows in
    between come from js/subquiz/entry.js.
    ============================================================ */
 
 import { PRICES, UNLOCK_LABEL, DISCLAIMER, BAR_COLORS, BAR_CHIP_COLORS } from './config.js';
 import { getOrCreateResultId, saveResultSnapshot, logResultEvent } from './storage.js';
 import { injectResultsStyles } from './styles.js';
+import { guideWindow } from './guideWindow.js';
 import { ownsProduct, ownsAnyProduct, isLocalDev, getDevOverride, setDevOverride } from './unlocks.js';
 import { TRAIT_READINGS, TRAIT_ICONS, traitLevel, TRAIT_LEVEL_LABELS } from './data/traitReadings.js';
-import { renderQuizEntry, renderQuizLinks } from '../../subquiz/entry.js';
+import { quizWindow, renderQuizLinks } from '../../subquiz/entry.js';
 import { escapeHtml, setNoIndex } from '../../utils.js';
 
 const paragraphs = (list) => list.map((p) => `<p>${escapeHtml(p)}</p>`).join('');
@@ -141,16 +142,17 @@ function chartGateCard(resultId, copy = 'Get your personal profile to see your f
 // the version being shown is put in the DOM. State comes from, in order:
 // the dev toggle (localhost only), then purchases (unlocks.js). Shared links
 // always get the locked version, so a link can't hand out paid copy. `product`
-// is what unlocks it; leave it out for the personal profile.
+// is what unlocks it; leave it out for the personal profile. `follows` is the
+// key of another lockable whose state (and dev toggle) this one shares.
 const lockables = new Map();
-function isLockableUnlocked({ key, product = PROFILE, shared }) {
+function isLockableUnlocked({ key, follows, product = PROFILE, shared }) {
   if (shared) return false;
-  const override = getDevOverride(key);
+  const override = getDevOverride(follows || key);
   return override ? override === 'unlocked' : ownsProduct(product);
 }
 function lockableInner(s) {
   const unlocked = isLockableUnlocked(s);
-  const toggle = isLocalDev() && !s.shared
+  const toggle = isLocalDev() && !s.shared && !s.follows
     ? `<button type="button" class="rp-dev-lock-toggle" onclick="window.rpDevToggleLock('${escapeHtml(s.key)}')" title="Development only: switch this section between locked and unlocked">DEV · ${unlocked ? '🔓 Unlocked' : '🔒 Locked'}</button>`
     : '';
   return toggle + (unlocked ? s.renderUnlocked() : s.renderLocked());
@@ -162,10 +164,12 @@ function lockable(s) {
 if (isLocalDev()) {
   window.rpDevToggleLock = function rpDevToggleLock(key) {
     const s = lockables.get(key);
-    const el = document.querySelector(`[data-lockable="${key}"]`);
-    if (!s || !el) return;
+    if (!s) return;
     setDevOverride(key, isLockableUnlocked(s) ? 'locked' : 'unlocked');
-    el.innerHTML = lockableInner(s);
+    lockables.forEach((l) => {
+      const el = document.querySelector(`[data-lockable="${l.key}"]`);
+      if (el && (l.key === key || l.follows === key)) el.innerHTML = lockableInner(l);
+    });
   };
 }
 
@@ -210,13 +214,14 @@ function introWindow(kind, resultId) {
   if (kind === 'upgrade' && ownsProduct('complete')) return '';
   const w = INTRO_WINDOWS[kind];
   return `
-    <div class="rp-intro-window">
-      <svg class="rp-intro-window-bg" viewBox="0 0 900 190" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H900V158C760 118 640 138 500 162C340 190 180 172 0 128Z" fill="var(--marigold-50)"/></svg>
-      <div class="rp-illustration rp-intro-window-image" aria-hidden="true">Image placeholder</div>
-      <span class="rp-intro-window-tag">${escapeHtml(w.tag)}</span>
-      <h3 class="rp-intro-window-title">${escapeHtml(w.title)}</h3>
-      <p class="rp-intro-window-copy">${escapeHtml(w.copy)}</p>
-      <button type="button" class="btn primary rp-intro-window-btn" onclick="window.rpUnlock && window.rpUnlock('complete','${escapeHtml(resultId)}')">${escapeHtml(w.cta)}</button>
+    <div class="rp-exec-check rp-profile-window">
+      <div class="rp-exec-check-art"><div class="rp-illustration" aria-hidden="true">Image placeholder</div></div>
+      <div>
+        <span class="rp-exec-check-tag">${escapeHtml(w.tag)}</span>
+        <h3>${escapeHtml(w.title)}</h3>
+        <p>${escapeHtml(w.copy)}</p>
+        <div class="rp-exec-check-btns"><button type="button" class="btn primary" onclick="window.rpUnlock && window.rpUnlock('complete','${escapeHtml(resultId)}')">${escapeHtml(w.cta)}&nbsp;<span aria-hidden="true">→</span></button></div>
+      </div>
     </div>`;
 }
 
@@ -410,26 +415,49 @@ function sectionOne({ data, typeLabel, pcts, traitScores, resultId, shared }, lo
     ${shared ? '' : traitGaugesCard(a.traits12, traitScores, resultId, locked)}`;
 }
 
-function renderHero(ctx) {
-  const { data, typeKey, typeLabel, resultId, shared } = ctx;
+// The bar shared with the wiki (wiki/*.html): same links, same look. The wiki
+// finds the way back through the result saved in this browser, so a shared
+// link, which saves nothing, goes without it.
+const NAV_LAST = {
+  own: `<a href="#" aria-current="page" onclick="this.closest('.rp-root').scrollTo(0, 0); return false;">Your results</a>`,
+  gate: '<a href="index.html">Take the quiz</a>',
+  other: '', // someone whose own result is another type
+};
+const siteNav = (view) => `
+      <nav class="rp-site-nav" aria-label="Main">
+        <a class="rp-site-logo" href="wiki/index.html">Understanding ADHD</a>
+        <a href="wiki/types.html">ADHD types</a>
+        ${NAV_LAST[view]}
+      </nav>`;
+
+// The page's main title: a full-width band above the sidebar and the report,
+// the counterpart of the closing offer's footer. The picture stands behind the
+// wave, which hides its lower edge.
+// `view` is 'own', 'gate' or 'other' (NAV_LAST). Only 'own' may say the answers
+// point to this type.
+function renderHero({ data, typeLabel, shared, view = 'own' }) {
+  return `
+    <header class="rp-hero">
+      ${shared ? '' : siteNav(view)}
+      <div class="rp-hero-inner">
+        <div class="rp-hero-text">
+          <h1 class="rp-hero-title"><span class="rp-hero-lead">${view === 'own' ? 'Your answers show signs of:' : 'A closer look at:'}</span> ${escapeHtml(typeLabel)} <span class="rp-hero-mark">ADHD<svg viewBox="0 0 300 24" preserveAspectRatio="none" aria-hidden="true"><path d="M5 15C70 6 190 4 295 9C215 10 140 13 92 20" fill="none" stroke="var(--marigold-500)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></h1>
+          <p class="rp-hero-disclaimer">${escapeHtml(DISCLAIMER)}</p>
+        </div>
+        <img class="rp-hero-art" src="${escapeHtml(data.hero.image)}" width="540" height="480" alt="">
+      </div>
+      <svg class="rp-hero-wave" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0 28C260 93 460 -17 720 23C980 63 1180 -12 1440 33V120H0Z" fill="var(--marigold-300)"/>
+        <path d="M0 50C260 115 460 5 720 45C980 85 1180 10 1440 55V120H0Z" fill="var(--white)"/>
+      </svg>
+    </header>`;
+}
+
+// The Introduction and Section One.
+function renderIntro(ctx) {
+  const { data, typeKey, resultId, shared } = ctx;
   const h = data.hero;
   return `
-    <section class="rp-band rp-band-hero">
-      <svg class="rp-hero-wave" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M0,50 C260,115 460,5 720,45 C980,85 1180,10 1440,55 L1440,120 L0,120 Z" style="fill:var(--white);"></path>
-      </svg>
-      <div class="rp-hero-float"><div class="rp-illustration rp-illustration-float" aria-hidden="true">illustration: hero</div></div>
-      <div class="rp-band-inner">
-        <div class="rp-hero-head">
-          <div class="rp-hero-top-row">
-            <div class="rp-hero-top-block">
-              <h1 class="rp-hero-type-title"><span class="rp-hero-type-lead">Your answers show signs of:</span> <span class="rp-hero-type-emphasis">${escapeHtml(typeLabel)} ADHD</span></h1>
-              <p class="rp-hero-disclaimer">⚠️ ${escapeHtml(DISCLAIMER)}</p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
     <section class="rp-band rp-band-a rp-hero-body-band">
       <div class="rp-band-inner">
         <div class="rp-hero-text-col">
@@ -453,7 +481,7 @@ function renderHero(ctx) {
 
 // Wave edge for the full-window tinted section: related to the hero's wave
 // but its own curve, with a slightly deeper yellow ribbon between the white
-// page and the section's pale yellow (the hero's own background). The bottom edge is the same drawing turned 180deg.
+// page and the section's pale yellow. The bottom edge is the same drawing turned 180deg.
 function waveEdge(side) {
   return `
       <svg class="rp-wave-edge rp-wave-edge-${side}" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true">
@@ -492,31 +520,28 @@ function titledGrid(items, icon) {
 // Upgrade window closing each unlocked section: tag, title,
 // one line, icon rows, arrow button. Sells the Complete bundle, so each row names
 // something that bundle really includes, and it's hidden for its owners.
-const CAREER_WINDOW_ITEMS = [
-  { icon: 'career', title: 'Work and study guide', text: 'See how your ADHD type shows up at work and what can help you through the day.' },
+const WINDOW_ITEMS = [
   { icon: 'guides', title: 'All 3 type guides', text: 'Read about all three ADHD types, and better understand colleagues who work differently from you.' },
   { icon: 'prep', title: 'Assessment prep', text: 'Get your thoughts in order before you talk to a professional about ADHD.' },
   { icon: 'pdf', title: 'PDF download', text: 'Keep your full report and come back to it whenever you need it.' },
 ];
-// Same bundle, minus the work guide, which belongs to Career.
-const GROWTH_WINDOW_ITEMS = CAREER_WINDOW_ITEMS.slice(1);
 // `copyHtml` is fixed markup from this file, never user data.
 const SECTION_WINDOWS = {
-  areas: { title: 'Unlock Career Potential', copyHtml: 'Upgrade to the <a href="#offer">Complete bundle</a> and take your career further:', items: CAREER_WINDOW_ITEMS },
+  areas: { title: 'Unlock Career Potential', copyHtml: 'Upgrade to the <a href="#offer">Complete bundle</a> and take your career further:' },
   growth: { title: 'Unlock Growth Potential', copyHtml: 'Upgrade to the <strong>Complete bundle</strong> and keep growing:' },
   relationships: { title: 'Unlock Relationship Potential', copyHtml: 'Upgrade to the <strong>Complete bundle</strong> and grow closer to the people you love:' },
   emotions: { title: 'Unlock Emotional Balance', copyHtml: 'Upgrade to the <strong>Complete bundle</strong> and understand your feelings better:' },
   executive: { title: 'Unlock Your Follow-Through', copyHtml: 'Upgrade to the <strong>Complete bundle</strong> and get more done:' },
 };
 function sectionWindow(sectionId, resultId) {
-  const { title, copyHtml, items = GROWTH_WINDOW_ITEMS } = SECTION_WINDOWS[sectionId];
+  const { title, copyHtml } = SECTION_WINDOWS[sectionId];
   if (!ownsAnyProduct() || ownsProduct('complete')) return '';
   return `
     <div class="rp-intro-window rp-career-window">
       <span class="rp-intro-window-tag">Upgrade now</span>
       <h3 class="rp-intro-window-title">${escapeHtml(title)}</h3>
       <p class="rp-intro-window-copy">${copyHtml}</p>
-      <div class="rp-career-window-list">${items.map((i) => `
+      <div class="rp-career-window-list">${WINDOW_ITEMS.map((i) => `
         <div class="rp-career-window-item">${iconTile(i.icon)}${titledText(i)}</div>`).join('')}
       </div>
       <button type="button" class="btn primary rp-intro-window-btn" onclick="window.rpUnlock && window.rpUnlock('complete','${escapeHtml(resultId)}')">Upgrade now <span aria-hidden="true">→</span></button>
@@ -579,12 +604,28 @@ function renderAreas({ data, typeKey, resultId, shared }) {
     + blurredList('Work Styles that Suit You', c.work_styles.length, 'style', 'Get your personal profile to see {n} work styles that bring out your best.', resultId)
     + introWindow('unlock', resultId);
   const lockedShared = () => start + plainList('Your Weaknesses', c.weaknesses.slice(0, LOCKED_FREE_WEAKNESSES), 'warn');
-  return band(def, lockable({
+  const section = lockable({
     key: `${typeKey}:career`,
     shared,
     renderUnlocked: unlocked,
     renderLocked: shared ? lockedShared : locked,
-  }), true);
+  });
+  // No quiz for this section, so only the guide window.
+  return band(def, section + (shared ? '' : sectionWindows('areas', { typeKey, resultId }, { quiz: false, lockKey: 'career' })), true);
+}
+
+// The end of a section that has a guide: the quiz window if it has a quiz, then
+// the guide window, which follows the section's lock (`lockKey`).
+function sectionWindows(id, { typeKey, resultId }, { quiz = true, lockKey = id } = {}) {
+  return `
+        <div class="rp-section-windows">${quiz ? quizWindow(id) : ''}
+          ${lockable({
+            key: `${typeKey}:${id}:guide`,
+            follows: `${typeKey}:${lockKey}`,
+            renderUnlocked: () => guideWindow(id, { resultId }),
+            renderLocked: () => guideWindow(id, { locked: true, resultId }),
+          })}
+        </div>`;
 }
 
 // ---- Growth, Relationships, Emotions ----
@@ -600,7 +641,8 @@ function lockedList(l, resultId) {
   if (l.locked_copy) return blurredList(l.heading, l.items.length, l.icon, l.locked_card === false ? null : l.locked_copy, resultId);
   return plainList(l.heading, l.items, l.icon);
 }
-function renderListSection(id, { data, typeKey, resultId }, wave) {
+// `windows`: end the section with its quiz and guide windows.
+function renderListSection(id, { data, typeKey, resultId }, { wave, windows } = {}) {
   const def = sectionDef(id);
   const copy = data[id];
   const start = `${sectionHead(def)}
@@ -609,7 +651,7 @@ function renderListSection(id, { data, typeKey, resultId }, wave) {
     key: `${typeKey}:${id}`,
     renderUnlocked: () => start + copy.lists.map((l) => plainList(l.heading, l.items, l.icon)).join('') + sectionWindow(id, resultId),
     renderLocked: () => start + copy.lists.map((l) => lockedList(l, resultId)).join('') + introWindow('unlock', resultId),
-  }), wave);
+  }) + (windows ? sectionWindows(id, { typeKey, resultId }) : ''), wave);
 }
 
 // ---- Executive Dysfunction ----
@@ -689,12 +731,29 @@ function renderExecutive({ data, typeKey, resultId, pcts, shared }) {
       card: i === otherAreas.length - 1 ? copy.areas_locked_copy.replace('{n}', otherAreas.length) : null,
     })).join('')
     + note + introWindow('unlock', resultId);
-  return band(def, lockable({
+  const section = lockable({
     key: `${typeKey}:executive`,
     shared,
     renderUnlocked: unlocked,
     renderLocked: shared ? lockedShared : locked,
-  }), true);
+  });
+  return band(def, section + (shared ? '' : sectionWindows('executive', { typeKey, resultId })), true);
+}
+
+// ---- Everyday toolkit ----
+// The last thing before the footer: the general, printable guide. It belongs
+// to no section, so it has a lock (and dev toggle) of its own.
+function renderToolkit({ typeKey, resultId }) {
+  return `
+    <section class="rp-band rp-band-a rp-toolkit" id="toolkit" aria-label="Everyday toolkit">
+      <div class="rp-band-inner">
+        ${lockable({
+          key: `${typeKey}:toolkit`,
+          renderUnlocked: () => guideWindow('toolkit', { resultId }),
+          renderLocked: () => guideWindow('toolkit', { locked: true, resultId }),
+        })}
+      </div>
+    </section>`;
 }
 
 // ---- closing offer ----
@@ -747,23 +806,24 @@ function renderFinalOffer(resultId) {
 /* ---------------- Public entry ---------------- */
 // `shared`: the public version of someone's result. Free parts only, with no
 // unlock cards or offer.
-export function renderTypeResultsPage({ typeKey, typeLabel, data, overallPct, level, inattentiveScore, hyperactiveScore, pcts, traitScores }, shared) {
+export function renderTypeResultsPage({ typeKey, typeLabel, data, overallPct, level, inattentiveScore, hyperactiveScore, pcts, traitScores, isOwnType = true }, shared) {
   injectResultsStyles();
   setNoIndex();
   const resultId = getOrCreateResultId();
   // Saved in this browser, so a `?r=<id>` link can show the same numbers later.
-  if (!shared) {
+  if (!shared && isOwnType) {
     saveResultSnapshot(resultId, { typeKey, overallPct, level, inattentiveScore, hyperactiveScore, pcts, traitScores, savedAt: Date.now() });
   }
   // What every section needs. Older saved results have no trait scores.
-  const ctx = { data, typeKey, typeLabel, pcts, traitScores: traitScores || {}, resultId, shared };
+  const ctx = { data, typeKey, typeLabel, pcts, traitScores: traitScores || {}, resultId, shared, view: isOwnType ? 'own' : 'other' };
 
   if (shared) {
     return `
       <div class="rp-root">
+        ${renderHero(ctx)}
         <div class="rp-shell">
           <div class="rp-main">
-            ${renderHero(ctx)}
+            ${renderIntro(ctx)}
             ${renderAreas(ctx)}
             ${renderExecutive(ctx)}
             <div class="rp-share-cta">
@@ -776,21 +836,47 @@ export function renderTypeResultsPage({ typeKey, typeLabel, data, overallPct, le
 
   return `
     <div class="rp-root">
+      ${renderHero(ctx)}
       <div class="rp-shell">
         ${tocHtml()}
         <div class="rp-main">
-          ${renderHero(ctx)}
+          ${renderIntro(ctx)}
           ${renderAreas(ctx)}
-          ${renderListSection('growth', ctx)}
-          ${renderQuizEntry('growth')}
-          ${renderListSection('relationships', ctx, true)}
-          ${renderQuizEntry('relationships')}
-          ${renderListSection('emotions', ctx)}
-          ${renderQuizEntry('emotions')}
+          ${renderListSection('growth', ctx, { windows: true })}
+          ${renderListSection('relationships', ctx, { wave: true, windows: true })}
+          ${renderListSection('emotions', ctx, { windows: true })}
           ${renderExecutive(ctx)}
-          ${renderQuizEntry('executive')}
+          ${renderToolkit(ctx)}
         </div>
       </div>
       ${renderFinalOffer(resultId)}
+    </div>`;
+}
+
+// For people who haven't taken the quiz (`?type=`, see results.js): the real
+// header, then a blurred glimpse of the page behind a pop-up. `inert` keeps the
+// blurred part out of reach of the keyboard and screen readers. It is built from
+// the public version with no scores, so nothing paid is behind the blur.
+export function renderTypeGate({ typeKey, typeLabel, data }) {
+  injectResultsStyles();
+  setNoIndex();
+  const ctx = { data, typeKey, typeLabel, pcts: Object.fromEntries(AREA_ORDER.map((k) => [k, 50])), traitScores: {}, resultId: '', shared: true };
+  return `
+    <div class="rp-root">
+      ${renderHero({ data, typeLabel, view: 'gate' })}
+      <div class="rp-gate" inert aria-hidden="true">
+        <div class="rp-shell">
+          ${tocHtml()}
+          <div class="rp-main">${renderIntro(ctx)}</div>
+        </div>
+      </div>
+      <div class="rp-gate-popup" role="dialog" aria-labelledby="rp-gate-title" aria-describedby="rp-gate-copy">
+        <img src="assets/quiz-art/face-you.svg" width="88" height="88" alt="">
+        <div>
+          <h2 id="rp-gate-title">You haven’t taken the quiz yet</h2>
+          <p id="rp-gate-copy">This page is built around your answers. Take the free quiz first, and it opens for you.</p>
+          <a class="btn primary" href="index.html">Take the quiz&nbsp;<span aria-hidden="true">→</span></a>
+        </div>
+      </div>
     </div>`;
 }

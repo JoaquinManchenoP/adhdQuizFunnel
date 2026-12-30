@@ -122,6 +122,9 @@ export function clearSaved() {
    Every screen/component reads state via import; only these functions
    (called from js/main.js's event handlers) may change it. */
 export function setScreen(s) { screen = s; save(); }
+// For a screen the URL asks for: not saved, so the quiz progress of this tab
+// is still there when the person goes back to the quiz.
+export function openScreen(s) { screen = s; }
 export function setQIndex(i) { qIndex = i; save(); }
 export function setBreatherIndex(i) { breatherIndex = i; save(); }
 export function setSelectedGender(i) { selectedGender = i; save(); }
